@@ -352,6 +352,10 @@ let
           username = login;
           homeDirectory = nixpkgs.lib.mkDefault "/home/${login}";
           stateVersion = nixpkgs.lib.mkDefault unstableStateVersion;
+
+          # nixpkgs-unstable + home-manager master on purpose: HM bumps its
+          # release after nixpkgs, so the mismatch warning is expected noise.
+          enableNixpkgsReleaseCheck = false;
         };
       };
     };
