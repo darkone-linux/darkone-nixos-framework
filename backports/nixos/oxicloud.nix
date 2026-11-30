@@ -482,7 +482,7 @@ in
     users.users = lib.mkIf (cfg.user == defaultUser) {
       oxicloud = {
         isSystemUser = true;
-        group = cfg.group;
+        inherit (cfg) group;
         description = "OxiCloud service user";
       };
     };
