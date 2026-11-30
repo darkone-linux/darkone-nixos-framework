@@ -85,6 +85,15 @@
     since = "2026-06-05";
   };
 
+  virtualbox-host = {
+    kind = "backport";
+    files = [ "backports/nixos/virtualbox-host.nix" ];
+    reason = "module overrides `linuxPackages.virtualbox` with the dropped `virtualbox` argument: evaluation fails";
+    upstream = "NixOS/nixpkgs#594659";
+    dropWhen = "nixpkgs#594659 in the locked nixpkgs";
+    since = "2026-11-30";
+  };
+
   #----------------------------------------------------------------------------
   # Inline bypasses
   #----------------------------------------------------------------------------

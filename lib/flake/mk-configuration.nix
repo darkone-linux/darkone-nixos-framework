@@ -195,6 +195,11 @@ let
         # from the main `nixpkgs` tree.
         ../../backports/nixos/oxicloud.nix
 
+        # VirtualBox host: fixed module of nixpkgs PR #594659, copied (cf.
+        # `backports/README.md`), in place of the upstream one.
+        { disabledModules = [ "virtualisation/virtualbox-host.nix" ]; }
+        ../../backports/nixos/virtualbox-host.nix
+
         # Consumer-side NixOS modules overlay
         (workDir + "/usr/modules")
       ]
