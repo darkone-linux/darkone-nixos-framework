@@ -183,6 +183,10 @@ in
       # Server: nginx proxy_cache (gateway only)
       #----------------------------------------------------------------------
 
+      # nginx listens on the LAN address, absent while a `switch` restarts
+      # systemd-networkd: `nginx -t` then fails the unit on EADDRNOTAVAIL.
+      darkone.system.network.nonLocalBind = lib.mkIf isServer true;
+
       services.nginx = lib.mkIf isServer {
         enable = true;
 

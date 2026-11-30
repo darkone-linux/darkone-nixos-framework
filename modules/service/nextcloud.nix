@@ -271,7 +271,7 @@ in
       # while the network stack is reconfigured during a nixos-rebuild switch.
       # Non-local bind lets the listener come up regardless, instead of dying
       # with "cannot assign requested address" at every fleet deployment.
-      boot.kernel.sysctl."net.ipv4.ip_nonlocal_bind" = 1;
+      darkone.system.network.nonLocalBind = true;
 
       # Whiteboard backend. The JWT is shared between the daemon and the
       # `whiteboard` app: the sops template feeds the daemon's EnvironmentFile,

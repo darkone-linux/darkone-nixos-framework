@@ -172,7 +172,7 @@ in
       # typically during a nixos-rebuild switch while tailscaled reconfigures.
       # Non-local bind lets the listener come up regardless, instead of dying
       # with "cannot assign requested address" at every fleet deployment.
-      boot.kernel.sysctl."net.ipv4.ip_nonlocal_bind" = 1;
+      darkone.system.network.nonLocalBind = true;
 
       #========================================================================
       # Kanidm instance

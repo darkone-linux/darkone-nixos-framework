@@ -43,6 +43,12 @@
 # `just apply <host> boot`, then reboot: a `switch` moves the uplink into the
 # bridge mid-activation and drops the SSH session.
 # :::
+#
+# #### Non-local bind (`darkone.system.network.nonLocalBind`)
+#
+# Set by the services that listen on a fixed host address (`idm`, `nextcloud`,
+# `nix-cache`): that address can be missing while a `switch` restarts the
+# network, and the listener would die with "cannot assign requested address".
 
 {
   lib,
@@ -108,6 +114,12 @@ let
   };
 in
 {
+
+  # A bool, not the sysctl itself: the sysctl takes a single definition, so two
+  # services of one host setting it would fail the evaluation.
+  options.darkone.system.network.nonLocalBind =
+    lib.mkEnableOption "binding of addresses not (yet) assigned to the host (`net.ipv4.ip_nonlocal_bind`)";
+
   options.darkone.system.network.switch = {
     enable = lib.mkEnableOption "the software switch: spare NICs bridged with the uplink into the host's zone";
     uplink = lib.mkOption {
@@ -152,6 +164,8 @@ in
         };
       };
     })
+
+    (lib.mkIf cfg.nonLocalBind { boot.kernel.sysctl."net.ipv4.ip_nonlocal_bind" = 1; })
 
     (lib.mkIf cfg.switch.enable {
       assertions = [
