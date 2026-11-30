@@ -25,7 +25,8 @@
 #   nomadic hosts moved between zones. Their substituters are the zone-neutral
 #   names (`harmonia.dnf.internal`, `nix-cache.dnf.internal`) that each zone's
 #   DNS resolves to its own cache services (see `service/dnsmasq.nix`), so the
-#   cache follows the laptop. `fleet-update` builds such a host on itself.
+#   cache follows the laptop. `fleet-update` resolves that name on the host to
+#   build it on the harmonia of the zone it sits in; away, on the deployer.
 # - global-zone hosts (`www`, a datacenter VPS): no LAN, no gateway, so no
 #   proxy. They take the `global` harmonia over the tailnet and the fleet key,
 #   without which they can pull nothing the fleet built.
