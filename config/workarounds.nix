@@ -43,14 +43,6 @@
     since = "2026-06-27";
   };
 
-  virtualbox-modules-sign = {
-    kind = "overlay";
-    files = [ "lib/overlays/kernel-modules-sign.nix" ];
-    reason = "virtualbox modules lack `kernel.commonMakeFlags`: no `.ko.cer`, system build fails";
-    dropWhen = "upstream virtualbox passes `kernel.commonMakeFlags` to `makeFlags`";
-    since = "2026-10-20";
-  };
-
   openclaw-patchelf = {
     kind = "overlay";
     files = [ "lib/overlays/openclaw.nix" ];
