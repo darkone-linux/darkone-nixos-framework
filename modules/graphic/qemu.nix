@@ -16,6 +16,13 @@
 # move the host IP onto the bridge.
 # :::
 #
+# :::caution[Wired NIC only, disabling needs a reboot]
+# - `bridge.interface` must be the wired NIC: a Wi-Fi card (`wl*`) cannot be a
+#   bridge port, and is refused at evaluation.
+# - `enable = false` leaves the profiles loaded: `ensureProfiles` never removes
+#   its keyfiles from `/run`. Reboot, or `nmcli connection delete br0 br0-<nic>`.
+# :::
+#
 # ```nix
 # darkone.graphic.qemu = {
 #   enable = true;
@@ -47,7 +54,7 @@ in
         interface = lib.mkOption {
           type = lib.types.str;
           example = "enp2s0";
-          description = "Wired NIC enslaved into the bridge.";
+          description = "Wired NIC enslaved into the bridge; a Wi-Fi card (`wl*`) is refused.";
         };
         macAddress = lib.mkOption {
           type = lib.types.str;
@@ -65,6 +72,13 @@ in
           {
             assertion = config.networking.networkmanager.enable;
             message = "darkone.graphic.qemu requires networking.networkmanager.enable.";
+          }
+          {
+
+            # A station-mode Wi-Fi card takes no bridge port: br0 would stay
+            # without port nor lease, and NetworkManager-wait-online fail.
+            assertion = !(lib.hasPrefix "wl" cfg.bridge.interface);
+            message = "darkone.graphic.qemu.bridge.interface: `${cfg.bridge.interface}` is a Wi-Fi card, the bridge needs the wired NIC (en*).";
           }
         ];
 
