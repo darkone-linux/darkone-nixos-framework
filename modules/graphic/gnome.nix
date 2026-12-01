@@ -21,7 +21,8 @@
 # :::note[File search]
 # LocalSearch indexes the whole home, git repos included (`.git/` skipped).
 # Users adjust locations in *Settings → Search*; a `.trackerignore` file keeps
-# a folder out (`~/src` of advanced users).
+# a folder out (`~/src` of advanced users). Nautilus matches file names; its
+# search popover adds contents on demand.
 # :::
 
 {
@@ -552,6 +553,12 @@ in
               # other users of the same host keep this default
               "org/gnome/desktop/interface" = {
                 cursor-size = gvariant.mkInt32 cfg.cursorSize;
+              };
+
+              # File names only: content matches drown name matches. The
+              # search popover still turns content search on, per window.
+              "org/gnome/nautilus/preferences" = {
+                fts-enabled = false;
               };
 
               # LocalSearch index (GNOME and Nautilus search): whole home, the
