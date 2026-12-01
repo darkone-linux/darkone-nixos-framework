@@ -6,7 +6,8 @@
 # - `vz`: vim + fzf
 # - `treef`: tree with files (eza)
 # - `treed`: tree only dirs (eza)
-# - `locate`: localsearch search (if localsearch is installed instead of locate)
+# - `search`: `localsearch search` (LocalSearch index), when installed
+# - `locate`: same as `search`, unless plocate is installed
 #
 # For nix/dnf admin profile:
 # - `nx`: cd /etc/nixos
@@ -24,6 +25,15 @@
 }:
 let
   cfg = config.darkone.console.zsh;
+
+  # LocalSearch CLI: from GNOME or installed alone
+  hasLocalsearch =
+    builtins.elem pkgs.localsearch config.environment.systemPackages
+    || config.services.gnome.localsearch.enable;
+
+  # A real `locate` (`services.locate`: plocate by default) keeps its name
+  hasLocate =
+    config.services.locate.enable || builtins.elem pkgs.plocate config.environment.systemPackages;
 in
 {
   options = {
@@ -56,10 +66,12 @@ in
         treef = "eza --icons --tree --group-directories-first";
         treed = "eza --icons --tree --group-directories-first --only-dirs";
       }
-      // lib.optionalAttrs (
-        builtins.elem pkgs.localsearch config.environment.systemPackages
-        || config.services.gnome.localsearch.enable
-      ) { search = "localsearch search"; };
+      // lib.optionalAttrs hasLocalsearch (
+        {
+          search = "localsearch search";
+        }
+        // lib.optionalAttrs (!hasLocate) { locate = "localsearch search"; }
+      );
       promptInit = "source ${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k/powerlevel10k.zsh-theme";
       shellInit = ''
         export MANPAGER="less -M -R -i --use-color -Dd+R -Du+B -DHkC -j5";
