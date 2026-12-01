@@ -12,6 +12,11 @@
 # Network Sources (a terminal in `/etc/nixos`). Added once per user, at login.
 # :::
 #
+# :::note[~/src outside GNOME search]
+# GNOME hosts: `~/src/.trackerignore` keeps project sources out of LocalSearch.
+# Git repos elsewhere in the home stay indexed.
+# :::
+#
 # :::note[One clipboard in the terminal]
 # Ghostty, tmux, zellij and vim share CLIPBOARD (GNOME's Ctrl+C / Ctrl+V):
 # selecting copies; middle-click, right-click and Ctrl+V paste. PRIMARY is
@@ -189,6 +194,12 @@ in
 
     # Personal binaries in PATH (~/.local/bin: minimal profile)
     home.sessionPath = [ "$HOME/bin" ];
+
+    # Project sources stay out of GNOME search: LocalSearch skips a folder
+    # holding a `.trackerignore` (modules/graphic/gnome.nix indexes the home).
+    home.file."src/.trackerignore" = lib.mkIf graphic {
+      text = "# Keeps ~/src out of LocalSearch (GNOME file search)\n";
+    };
 
     #============================================================================
     # PACKAGES

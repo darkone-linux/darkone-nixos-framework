@@ -17,6 +17,12 @@
 # Users with `darkone.home.gnome.passwordlessKeyring` skip `pam_gnome_keyring`
 # at auth: a password would re-encrypt their plain keyring at its next write.
 # :::
+#
+# :::note[File search]
+# LocalSearch indexes the whole home, git repos included (`.git/` skipped).
+# Users adjust locations in *Settings → Search*; a `.trackerignore` file keeps
+# a folder out (`~/src` of advanced users).
+# :::
 
 {
   lib,
@@ -529,35 +535,6 @@ in
               "org/gnome/settings-daemon/plugins/housekeeping" = {
                 donation-reminder-enabled = false;
               };
-
-              # Recherche locale : indexe tous les dossiers XDG user-dirs
-              # (Desktop, Documents, Download, Music, Pictures, Videos...)
-              # + blacklist node_modules, *.ts, *.mts
-              "org/freedesktop/tracker/miner/files" = {
-                index-recursive-directories = [
-                  "&DESKTOP"
-                  "&DOCUMENTS"
-                  "&DOWNLOAD"
-                  "&MUSIC"
-                  "&PICTURES"
-                  "&PUBLIC_SHARE"
-                  "&TEMPLATES"
-                  "&VIDEOS"
-                ];
-                ignored-directories = [
-                  "node_modules"
-                  "vendor"
-                  "po"
-                  "CVS"
-                  "core-dumps"
-                  "lost+found"
-                  ".cache"
-                ];
-                ignored-files = [
-                  "*.ts"
-                  "*.mts"
-                ];
-              };
             };
           }
 
@@ -575,6 +552,37 @@ in
               # other users of the same host keep this default
               "org/gnome/desktop/interface" = {
                 cursor-size = gvariant.mkInt32 cfg.cursorSize;
+              };
+
+              # LocalSearch index (GNOME and Nautilus search): whole home, the
+              # upstream default since GNOME 50. Outside the index, Nautilus
+              # crawls the disk and the overview finds nothing.
+              "org/freedesktop/tracker/miner/files" = {
+                index-recursive-directories = [ "$HOME" ];
+
+                # Upstream default minus `.git`: git repos are indexed, their
+                # `.git/` skipped as hidden. `~/src` opts out with a
+                # `.trackerignore` (home module `advanced`).
+                ignored-directories-with-content = [
+                  ".trackerignore"
+                  ".hg"
+                  ".nomedia"
+                ];
+
+                # Basename match, anywhere under the indexed roots
+                ignored-directories = [
+                  "node_modules"
+                  "vendor"
+                  "po"
+                  "CVS"
+                  "core-dumps"
+                  "lost+found"
+                  ".cache"
+                ];
+                ignored-files = [
+                  "*.ts"
+                  "*.mts"
+                ];
               };
             };
           }
