@@ -10,6 +10,37 @@ observable defaults, `lib.mkConfigurations`, public `just` recipes, the expected
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-02
+
+### Added
+
+- **dns**: Select public resolvers fleet-wide with darkone.system.dns
+- **printing**: Add networkPrinters option for fleet-wide queues
+- **gnome**: Index the whole home in LocalSearch, git repos included
+- **gnome**: Nautilus searches file names by default, contents on demand
+- **zsh**: Add a locate alias to localsearch search when plocate is absent
+
+### Fixed
+
+- **headscale**: Create the unbound view directory before unbound boots
+- **virtualbox**: Backport host module fixed by nixpkgs#594659
+- **nix-cache**: Allow non-local bind so nginx survives network restarts
+- **home-manager**: Silence the release check of nixpkgs-unstable + HM master
+- **qemu**: Reject a Wi-Fi bridge port, document stale NM profiles
+
+### Removed
+
+- **dns**: Drop Quad9, which refuses French queries since 2026-11-24
+- **virtualbox**: Drop module signing overlay, nixpkgs signs them
+
+### Documentation
+
+- **fleet-update**: Roaming host built on the harmonia of the zone it sits in
+
+### Dependencies
+
+- fleet-update v0.9.0
+
 ## [0.6.3] - 2026-11-25
 
 ### Added
@@ -762,7 +793,8 @@ framework as it stands, not the commits that built it.
 | [dnf-boilerplate](https://github.com/darkone-linux/dnf-boilerplate) | `v0.1.0` |
 | [dnf-example](https://github.com/darkone-linux/dnf-example) | `v0.1.0` |
 
-[Unreleased]: https://github.com/darkone-linux/darkone-nixos-framework/compare/v0.6.3...HEAD
+[Unreleased]: https://github.com/darkone-linux/darkone-nixos-framework/compare/v0.6.4...HEAD
+[0.6.4]: https://github.com/darkone-linux/darkone-nixos-framework/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/darkone-linux/darkone-nixos-framework/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/darkone-linux/darkone-nixos-framework/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/darkone-linux/darkone-nixos-framework/compare/v0.6.0...v0.6.1
