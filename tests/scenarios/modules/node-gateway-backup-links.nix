@@ -123,9 +123,11 @@ in
     gw1.wait_for_unit("dnf-uplink-monitor.service")
 
     with subtest("both uplinks leased, WAN preferred"):
-        gw1.wait_until_succeeds("ip -4 route show default dev eth2 | grep -q 'metric 100'", timeout=120)
         gw1.wait_until_succeeds("ip -4 route show default dev eth3 | grep -q 'metric 300'", timeout=120)
-        gw1.succeed(f"{best} | grep -q 'dev eth2'")
+
+        # WAN lease later than `failAfter` rounds: eth2 on probation at boot,
+        # restored after `recoverAfter` good rounds. Wait for that end state.
+        gw1.wait_until_succeeds(f"{best} | grep -q 'dev eth2 .*metric 100'", timeout=120)
         gw1.succeed("nft list table ip dnf-uplinks | grep -q 'masquerade'")
 
     with subtest("LAN client reaches the Internet through the WAN"):
