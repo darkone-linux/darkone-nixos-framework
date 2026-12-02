@@ -37,13 +37,13 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "fleet-update";
-  version = "0.8.4";
+  version = "0.9.0";
 
   src = fetchFromGitHub {
     owner = "darkone-linux";
     repo = "dnf-fleet-update";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-o6JCUtuXmunjusX3v/1ZNMTJfPSTY3VkOK0J8CuKWII=";
+    hash = "sha256-8X6D6ISZKwmXxcdercHoYASc07E7ek4EU3l1yfGvEA4=";
   };
 
   # Fixed-output: `bun install` needs the network. `--os`/`--cpu` wildcards
@@ -92,7 +92,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     # A fixed-output derivation must not reference store paths (patched shebangs).
     dontFixup = true;
 
-    outputHash = "sha256-JTnxlaev876hyuew2jn3W3TpwlZU3Mc7UBcYMqiGK/M=";
+    outputHash = "sha256-OiESTgq29yOqfTAX+8fU8Sqo49IQGi/bDAPkDHJWHng=";
     outputHashAlgo = "sha256";
     outputHashMode = "recursive";
   };
