@@ -26,6 +26,7 @@
 }:
 let
   inherit (lib)
+    elem
     mkEnableOption
     mkIf
     mkOption
@@ -59,6 +60,9 @@ let
   nextcloudUrl = if cfg.nextcloud.server != null then cfg.nextcloud.server else detectedNextcloud;
   hasNextcloud = cfg.nextcloud.enable && nextcloudUrl != null;
   hasNextcloudWebdav = hasNextcloud && cfg.nextcloud.enableWebdav;
+
+  # Editions are productivity apps: `logseq` alone installs nothing.
+  hasLogseq = edition: cfg.enableProductivity && elem edition cfg.logseq;
 in
 {
   options = {
@@ -67,7 +71,7 @@ in
     darkone.home.office.enableUnsafeFeatures = mkEnableOption "Features for advanced non-child users";
     darkone.home.office.enableUBlock = mkEnableOption "Enable ublock plugin";
     darkone.home.office.enableTools = mkEnableOption "Little (gnome) tools (iotas, dialect, etc.)";
-    darkone.home.office.enableProductivity = mkEnableOption "Productivity apps (obsidian, time mgm, projects, etc.)";
+    darkone.home.office.enableProductivity = mkEnableOption "Productivity apps (obsidian, logseq, time mgm, projects, etc.)";
     darkone.home.office.enableCommunication = mkEnableOption "Communication tools";
     darkone.home.office.enableOffice = mkEnableOption "Office packages (libreoffice, hunspell, fonts...)";
     darkone.home.office.enableFirefox = mkEnableOption "Enable firefox";
@@ -113,6 +117,37 @@ in
       type = types.bool;
       default = true;
       description = "Essential tools";
+    };
+
+    # Logseq editions (cf. `hasLogseq`)
+    darkone.home.office.logseq = mkOption {
+      type = types.listOf (
+        types.enum [
+          "db"
+          "og"
+        ]
+      );
+      default = [ "db" ];
+      example = [
+        "db"
+        "og"
+      ];
+      description = ''
+        Logseq editions installed with `enableProductivity`; `[ ]` installs
+        none. Both coexist: separate binaries, settings and graphs.
+
+        - `db`: Logseq 2 (`logseq-app`, menu entry *Logseq*). Graphs in a
+          SQLite database under `~/logseq/graphs`, fast on large graphs. Also
+          ships the `logseq` command line.
+        - `og`: Logseq OG (`logseq-og`), Markdown graphs, maintenance only
+          upstream. Settings in `~/.logseq-og`: a graph opened with Logseq
+          0.10 must be opened again.
+
+        :::caution[Beta]
+        Logseq 2 is published upstream as *beta testing*: back up the graphs.
+        A DB graph does not fit git; keep a versioned graph in Markdown (OG).
+        :::
+      '';
     };
 
     # TODO: auto-lang
@@ -311,7 +346,11 @@ in
       (mkIf cfg.enableProductivity focuswriter) # Distraction-free writing
       (mkIf (cfg.enableProductivity && cfg.enableMore) novelwriter) # Long fiction writing
       (mkIf cfg.enableProductivity xournalpp) # Handwritten notes, PDF annotation
-      (mkIf cfg.enableProductivity logseq-og) # Markdown graphs; explicit attr, the `logseq` alias may move
+
+      # Explicit attributes: nixpkgs may repoint the `logseq` alias.
+      (mkIf (hasLogseq "db") logseq_2) # Logseq 2: DB graphs, `logseq` CLI
+      (mkIf (hasLogseq "og") logseq-og) # Logseq OG: Markdown graphs
+
       (mkIf cfg.enableBrave brave)
       (mkIf cfg.enableSecurity keepassxc)
       (mkIf cfg.enableSecurity keepmenu) # Dmenu/Rofi frontend for Keepass databases
