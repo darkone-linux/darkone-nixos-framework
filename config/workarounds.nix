@@ -30,19 +30,6 @@
   # Overlays (`lib/overlays/`)
   #----------------------------------------------------------------------------
 
-  logseq = {
-    kind = "overlay";
-    files = [
-      "lib/overlays/logseq.nix"
-      "home/modules/office.nix"
-    ];
-    reason = "electron-forge source build never completes, pulls EOL electron_39";
-    upstream = "NixOS/nixpkgs#535206";
-    package = "logseq";
-    dropWhen = "Hydra builds unstable logseq on electron >= 40";
-    since = "2026-06-27";
-  };
-
   openclaw-patchelf = {
     kind = "overlay";
     files = [ "lib/overlays/openclaw.nix" ];

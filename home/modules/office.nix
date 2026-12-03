@@ -311,7 +311,7 @@ in
       (mkIf cfg.enableProductivity focuswriter) # Distraction-free writing
       (mkIf (cfg.enableProductivity && cfg.enableMore) novelwriter) # Long fiction writing
       (mkIf cfg.enableProductivity xournalpp) # Handwritten notes, PDF annotation
-      (mkIf cfg.enableProductivity logseq) # official AppImage via overlay (source build broken: nixpkgs#535206)
+      (mkIf cfg.enableProductivity logseq-og) # Markdown graphs; explicit attr, the `logseq` alias may move
       (mkIf cfg.enableBrave brave)
       (mkIf cfg.enableSecurity keepassxc)
       (mkIf cfg.enableSecurity keepmenu) # Dmenu/Rofi frontend for Keepass databases
