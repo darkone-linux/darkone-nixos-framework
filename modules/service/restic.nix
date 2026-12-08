@@ -55,9 +55,10 @@
 #
 # :::note[Databases are backed up as dumps]
 # A database copied while it runs may not restore. Every host running
-# PostgreSQL dumps all of its databases nightly to `/var/backup/postgresql`;
-# Vaultwarden copies its SQLite base to `/var/backup/vaultwarden`. Restore
-# from these dumps, not from `/var/lib`.
+# PostgreSQL dumps all of its databases to `/var/backup/postgresql`: right
+# before each `system` job, or nightly without one. Vaultwarden copies its
+# SQLite base to `/var/backup/vaultwarden`. Restore from these dumps, not
+# from `/var/lib`.
 # :::
 #
 # :::note[Cloud sync folders are never backed up]
@@ -262,6 +263,12 @@ let
   );
   backupAttrs = builtins.listToAttrs backupList;
   backupUnits = map (b: "restic-backups-${b.name}") backupList;
+
+  # `system` jobs carry `/var/backup`, hence the database dumps.
+  systemUnits = map (b: "restic-backups-${b.name}") (
+    lib.filter (b: lib.hasPrefix "system-" b.name) backupList
+  );
+  dumpsInSystem = config.services.postgresqlBackup.enable && systemUnits != [ ];
 
   # Zones whose repository passphrase must be available on this host (one per
   # target zone). A host-specific backup referencing another zone passphrase
@@ -477,7 +484,20 @@ in
             serviceConfig.ExecCondition = [ "${resticReachable} ${restEndpoint b.repository}" ];
           }
         ) (lib.filterAttrs (_: b: restEndpoint b.repository != null) config.services.restic.backups))
+
+        # Tonight's dump in tonight's snapshot: a `system` job starts the
+        # Postgres dump and waits for it. `wants`: a failed dump never blocks
+        # the backup.
+        (lib.mkIf dumpsInSystem (
+          lib.genAttrs systemUnits (_: {
+            wants = [ "postgresqlBackup.service" ];
+            after = [ "postgresqlBackup.service" ];
+          })
+        ))
       ];
+
+      # Its own timer would rename `all.sql.gz` under a running snapshot.
+      services.postgresqlBackup.startAt = lib.mkIf dumpsInSystem [ ];
 
       #----------------------------------------------------------------------
       # Restic service
