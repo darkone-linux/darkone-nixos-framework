@@ -31,7 +31,6 @@ in
     {
       darkone.system.services.service.jitsi-meet = {
         inherit defaultParams;
-        persist.dirs = [ "/var/lib/jitsi-meet" ];
         proxy.enable = false;
       };
     }

@@ -53,7 +53,6 @@ in
 
     {
       darkone.system.services.service.outline = {
-        persist.dirs = [ "/var/lib/outline" ];
         proxy.servicePort = srvPort;
       };
 

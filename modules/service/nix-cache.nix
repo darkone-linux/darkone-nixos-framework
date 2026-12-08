@@ -125,7 +125,6 @@ let
 
   # nginx-managed cache directory (path is `/var/cache/nginx/<name>`).
   cacheName = "nix-cache";
-  cacheDir = "/var/cache/nginx/${cacheName}";
 
   # Local resolver for the runtime upstream lookup below. The nix-cache server
   # is always the zone gateway, which runs its own DNS (dnsmasq, or adguardhome
@@ -166,7 +165,6 @@ in
     {
       darkone.system.services.service.nix-cache = {
         displayOnHomepage = false;
-        persist.varDirs = [ cacheDir ];
         proxy.enable = false;
       };
     }

@@ -46,15 +46,6 @@ in
     {
       darkone.system.services.service.vaultwarden = {
         inherit defaultParams;
-        persist = {
-          files = [
-            "rsa_key.pem"
-            "rsa_key.pub.pem"
-          ];
-          dirs = [ "/var/lib/vaultwarden/attachments" ];
-          dbDirs = [ "/var/lib/vaultwarden/db.sqlite3" ];
-          varDirs = [ "/var/lib/vaultwarden/icon_cache" ];
-        };
         proxy.servicePort = srv.ROCKET_PORT;
 
         # Same ranges as `internalServiceBindSection`, scoped to the admin panel:

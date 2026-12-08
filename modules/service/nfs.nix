@@ -76,12 +76,6 @@ assert
     {
       darkone.system.services.service.nfs = {
         displayOnHomepage = false;
-        persist = {
-          dirs = lib.optionals isServer [
-            srv-dirs.homes
-            srv-dirs.common
-          ];
-        };
         proxy.enable = false;
       };
     }

@@ -122,13 +122,6 @@ in
     {
       darkone.system.services.service.monitoring = {
         inherit defaultParams;
-        persist = {
-          dbFiles = lib.optional cfg.enable "/var/lib/grafana/grafana.db";
-          varDirs = lib.optionals cfg.enable [
-            "/var/lib/grafana/plugins"
-            "/var/lib/grafana/data"
-          ];
-        };
         proxy.enable = cfg.enable;
         proxy.servicePort = lib.mkIf cfg.enable port.grafana;
 

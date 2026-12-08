@@ -127,10 +127,6 @@ in
     {
       darkone.system.services.service.oxicloud = {
         inherit defaultParams;
-        persist = {
-          dirs = [ oxCfg.dataDir ];
-          dbDirs = [ config.services.postgresql.dataDir ];
-        };
         proxy.servicePort = srvPort;
       };
 

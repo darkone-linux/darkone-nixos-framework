@@ -85,7 +85,6 @@ in
     {
       darkone.system.services.service.garage = {
         inherit defaultParams;
-        persist.dirs = [ "/var/lib/garage" ];
         proxy.servicePort = srvPort;
         proxy.isInternal = true;
       };

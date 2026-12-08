@@ -117,7 +117,6 @@
 }:
 let
   cfg = config.darkone.service.restic;
-  srv = config.services.restic.server;
 
   # Shared directories (/srv/nfs, /srv/medias) and their availability.
   inherit (config.darkone.system) srv-dirs;
@@ -409,7 +408,6 @@ in
       darkone.system.services.service.restic = {
         inherit defaultParams;
         displayOnHomepage = false;
-        persist.dirs = [ srv.dataDir ];
         proxy.enable = false;
       };
     }

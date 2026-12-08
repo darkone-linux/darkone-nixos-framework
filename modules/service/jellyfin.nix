@@ -12,14 +12,11 @@
 }:
 let
   cfg = config.darkone.service.jellyfin;
-  srv = config.services.jellyfin;
   httpPort = dnfConfig.network.ports.jellyfin;
   discoveryPorts = [
     1900
     7359
   ];
-  musicDir = config.darkone.system.srv-dirs.music;
-  videosDir = config.darkone.system.srv-dirs.videos;
 in
 {
   options = {
@@ -34,12 +31,6 @@ in
 
     {
       darkone.system.services.service.jellyfin = {
-        persist.dirs = [ srv.dataDir ];
-        persist.varDirs = [ srv.cacheDir ];
-        persist.mediaDirs = [
-          musicDir
-          videosDir
-        ];
         proxy.servicePort = httpPort;
       };
     }

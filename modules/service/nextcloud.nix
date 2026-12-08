@@ -35,7 +35,6 @@
 }:
 let
   cfg = config.darkone.service.nextcloud;
-  srv = config.services.nextcloud;
   port = dnfConfig.network.ports.nextcloud;
   defaultParams = {
     description = "Local personal cloud";
@@ -188,11 +187,6 @@ in
     {
       darkone.system.services.service.nextcloud = {
         inherit defaultParams;
-        persist = {
-          dirs = [ srv.home ];
-          dbDirs = [ config.services.postgresql.dataDir ];
-          varDirs = [ "/var/lib/redis-nextcloud" ];
-        };
         proxy.servicePort = port;
 
         # X-Content-Type-Options: nosniff -> Prevents the browser from guessing the MIME type.

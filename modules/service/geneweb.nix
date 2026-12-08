@@ -54,7 +54,6 @@ in
     {
       darkone.system.services.service.geneweb = {
         inherit defaultParams;
-        persist.dbDirs = [ gwCfg.baseDir ];
         proxy.servicePort = gwCfg.port;
       };
     }

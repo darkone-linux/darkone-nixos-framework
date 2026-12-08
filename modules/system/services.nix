@@ -3,8 +3,7 @@
 #
 # :::caution[Special internal module]
 # The resolved registry (`darkone.system.services.resolved`) feeds the
-# homepage sections and the sub-modules below. `persist.*` entries are the
-# folders and files to back up.
+# homepage sections and the sub-modules below.
 # :::
 #
 # Sub-modules (`services/`):
@@ -199,49 +198,6 @@ in
             # DNS topology flags (`reverseProxy`, `uniquePerZone`,
             # `externalAccess`) are not options: the generator reads them from
             # `config/modules.nix`, before any module is evaluated.
-
-            # Folders and files to persist
-            persist.dirs = mkOption {
-              type = types.listOf types.str;
-              default = [ ];
-              example = [ "/var/lib/immich" ];
-              description = "Service persistant dirs";
-            };
-            persist.files = mkOption {
-              type = types.listOf types.str;
-              default = [ ];
-              description = "Service persistant files";
-            };
-            persist.dbDirs = mkOption {
-              type = types.listOf types.str;
-              default = [ ];
-              example = [ config.services.postgresql.dataDir ];
-              description = "Service persistant dirs with database(s)";
-            };
-            persist.dbFiles = mkOption {
-              type = types.listOf types.str;
-              default = [ ];
-              description = "Service database file(s)";
-            };
-            persist.varDirs = mkOption {
-              type = types.listOf types.str;
-              default = [ ];
-              example = [
-                "/var/cache"
-                "/var/log"
-              ];
-              description = "Variable secondary files (log, cache, etc.)";
-            };
-            persist.mediaDirs = mkOption {
-              type = types.listOf types.str;
-              default = [ ];
-              example = [
-                "/var/lib/immich/encoded-video"
-                "/var/lib/immich/library"
-                "/var/lib/immich/upload"
-              ];
-              description = "Service media dirs (pictures, videos, big files)";
-            };
 
             # Reverse proxy settings
             proxy.enable = mkOption {

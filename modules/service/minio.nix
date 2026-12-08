@@ -43,7 +43,6 @@ in
     {
       darkone.system.services.service.minio = {
         inherit defaultParams;
-        persist.dirs = [ "/var/lib/minio" ];
         proxy.servicePort = srvPort;
         proxy.isInternal = true;
       };

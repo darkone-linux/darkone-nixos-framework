@@ -64,11 +64,6 @@ in
 
     {
       darkone.system.services.service.forgejo = {
-        persist.dirs = [
-          "/var/lib/forgejo/custom"
-          "/var/lib/forgejo/data"
-          "/var/lib/forgejo/repositories"
-        ];
         proxy.servicePort = srv.HTTP_PORT;
       };
 

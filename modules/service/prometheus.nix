@@ -386,7 +386,6 @@ in
     {
       darkone.system.services.service.prometheus = {
         inherit defaultParams;
-        persist.varDirs = lib.optional cfg.enable "/var/lib/prometheus2";
 
         # Protected vhost (oauth2-proxy + kanidm group `admins`): Prometheus has
         # no native UI auth, so the proxy is the only gate. Also makes the alert

@@ -236,7 +236,6 @@ in
       darkone.system.services.service.headscale = {
         displayOnHomepage = false;
         inherit defaultParams;
-        persist.dirs = [ "/var/lib/headscale" ];
         proxy.servicePort = srv.port;
 
         # headscale reads these before X-Forwarded-For (`trusted_proxies`

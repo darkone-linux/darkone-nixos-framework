@@ -168,7 +168,7 @@ Look up upstream (nixpkgs / PR) :
 
 Then :
 
-- `modules/service/<X>.nix` modelled on `forgejo.nix`. Declare `darkone.service.<X>.enable`, register `darkone.system.services.service.<X>` (persist + `proxy.servicePort`), wire `services.<X>.*` inside `lib.mkIf cfg.enable`.
+- `modules/service/<X>.nix` modelled on `forgejo.nix`. Declare `darkone.service.<X>.enable`, register `darkone.system.services.service.<X>` (`proxy.servicePort`), wire `services.<X>.*` inside `lib.mkIf cfg.enable`.
 - `config/modules.nix` — registry entry, once per service: topology flags plus the trigger that enables it from `hosts[].services.<x>`:
   ```nix
   <x> = {

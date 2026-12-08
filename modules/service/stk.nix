@@ -80,7 +80,6 @@ assert
     {
       darkone.system.services.service.stk = {
         displayOnHomepage = false;
-        persist.dirs = lib.optional cfg.enable srv-dirs.stkTracks;
         proxy.enable = false;
       };
 

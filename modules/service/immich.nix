@@ -58,23 +58,6 @@ in
     {
       darkone.system.services.service.immich = {
         inherit defaultParams;
-        persist = {
-          dirs = [
-            "/var/lib/immich/profile"
-            "/var/lib/immich/backups"
-          ];
-          dbDirs = [ config.services.postgresql.dataDir ];
-          mediaDirs = [ "/var/lib/immich/library" ];
-          varDirs = [
-            "/var/lib/immich/encoded-video"
-            "/var/lib/immich/thumbs"
-            "/var/lib/immich/upload"
-            "/var/lib/immich/.cache"
-            "/var/lib/immich/.config"
-            "/var/lib/cache/immich"
-            (lib.mkIf cfg.enableRedis "/var/lib/redis-immich")
-          ];
-        };
         proxy.servicePort = srv.port;
         proxy.extraConfig = dnfLib.mkCaddySecurityHeaders { maxUploadSize = "4GB"; };
       };

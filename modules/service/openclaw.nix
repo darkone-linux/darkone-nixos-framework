@@ -1086,10 +1086,6 @@ in
     {
       darkone.system.services.service.openclaw = {
         inherit defaultParams;
-        persist.dirs = [
-          stateDir
-          space.projectsDir
-        ];
         proxy.servicePort = port;
         proxy.spaceMembersOnly = true;
         proxy.tailnetIdentity = true;

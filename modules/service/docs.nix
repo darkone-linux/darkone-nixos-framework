@@ -67,7 +67,6 @@ in
     {
       darkone.system.services.service.docs = {
         inherit defaultParams;
-        persist.dirs = [ "/var/lib/lasuite-docs" ];
         proxy.servicePort = srvPort;
       };
 

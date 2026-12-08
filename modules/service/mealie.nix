@@ -43,7 +43,6 @@ in
 
     {
       darkone.system.services.service.mealie = {
-        persist.dirs = [ "/var/lib/mealie" ];
         proxy.servicePort = srv.port;
       };
 

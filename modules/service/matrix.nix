@@ -169,7 +169,6 @@
 }:
 let
   cfg = config.darkone.service.matrix;
-  srv = config.services.matrix-synapse;
 
   # federation_domain_whitelist: absent = open; [] = block all; list =
   # allowlist. Synapse treats an empty list as a full federation block.
@@ -328,7 +327,6 @@ in
       darkone.system.services.service.matrix = {
         inherit defaultParams;
         displayOnHomepage = false;
-        persist.dirs = [ srv.dataDir ];
 
         # The vhost root belongs to MAS (login pages, `/account`, `/oauth2/*`,
         # `/upstream/callback/*`); synapse keeps its prefixes.

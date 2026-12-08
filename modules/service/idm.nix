@@ -82,7 +82,6 @@ in
     {
       darkone.system.services.service.idm = {
         inherit defaultParams;
-        persist.dirs = [ "/var/lib/kanidm" ];
         proxy.enable = isMainReplica;
         proxy.servicePort = srvPort;
         proxy.scheme = "https";

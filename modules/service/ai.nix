@@ -47,9 +47,6 @@ in
     {
       darkone.system.services.service.ai = {
         inherit defaultParams;
-        persist = {
-          dirs = [ config.services.open-webui.stateDir ];
-        };
         proxy.servicePort = internalPort;
       };
 
