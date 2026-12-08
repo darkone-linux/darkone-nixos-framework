@@ -16,32 +16,32 @@ let
   inherit (cfg.shared) params;
   srvPort = dnfConfig.network.ports.restic;
 
-  # Fleet hosts deduplicated by hostname: one REST account per hostname.
-  serverHosts = lib.foldl' (
-    acc: h: if lib.any (x: x.hostname == h.hostname) acc then acc else acc ++ [ h ]
-  ) [ ] hosts;
+  # One REST account per fleet hostname.
+  serverHostnames = lib.unique (map (h: h.hostname) hosts);
 
   # Runtime htpasswd assembly: one bcrypt entry per fleet hostname.
   htpasswdFile = "/run/restic-rest/htpasswd";
   htpasswdLines = lib.concatStringsSep "\n" (
     lib.imap0 (
-      idx: h:
+      idx: hostname:
       let
-        pw = config.sops.secrets."restic/${h.hostname}/rest-password".path;
+        pw = config.sops.secrets."restic/${hostname}/rest-password".path;
         flag = if idx == 0 then "-bBc" else "-bB";
       in
-      ''${pkgs.apacheHttpd}/bin/htpasswd ${flag} "${htpasswdFile}" "${h.hostname}" "$(${pkgs.coreutils}/bin/cat ${pw})"''
-    ) serverHosts
+      ''${pkgs.apacheHttpd}/bin/htpasswd ${flag} "${htpasswdFile}" "${hostname}" "$(${pkgs.coreutils}/bin/cat ${pw})"''
+    ) serverHostnames
   );
 in
 {
   config = lib.mkIf (cfg.enable && cfg.enableServer) {
 
     # Every fleet host's REST credential, to assemble the htpasswd.
-    sops.secrets = lib.genAttrs (map (h: "restic/${h.hostname}/rest-password") serverHosts) (_: {
-      mode = "0400";
-      owner = "root";
-    });
+    sops.secrets =
+      lib.genAttrs (map (hostname: "restic/${hostname}/rest-password") serverHostnames)
+        (_: {
+          mode = "0400";
+          owner = "root";
+        });
 
     # Server: assemble the multi-user htpasswd before the REST server starts.
     # Unsandboxed oneshot so the file exists before the server's namespace
