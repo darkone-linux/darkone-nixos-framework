@@ -65,9 +65,11 @@ luks host action='' ip='auto' wan='':
 		# every encrypted volume with.
 		if ! $isolated && ! sops -d --extract '["luks-passphrase"]' {{sopsSecretsFile}} >/dev/null 2>&1 ;then
 			echo -n "Shared LUKS passphrase (unlocks every encrypted host): "
-			read -s LP ; echo
+			IFS= read -rs LP ; echo
 			[ -n "$LP" ] || just _fail "Empty passphrase."
-			sops set {{sopsSecretsFile}} '["luks-passphrase"]' "\"$LP\""
+
+			# JSON value from `jq`: a typed `\` or `"` reaches sops as typed.
+			sops set {{sopsSecretsFile}} '["luks-passphrase"]' "$(jq -n --arg v "$LP" '$v')"
 		fi
 
 		# A host turned isolated starts over in its own file: its former
@@ -88,10 +90,10 @@ luks host action='' ip='auto' wan='':
 		# day that becomes a question.
 		if [ "{{action}}" = "passwd" ] ;then
 			echo -n "New LUKS passphrase for {{host}} (empty = random): "
-			read -s PP ; echo
+			IFS= read -rs PP ; echo
 			if [ -n "$PP" ]; then
 				echo -n "Confirm: "
-				read -s PP2 ; echo
+				IFS= read -rs PP2 ; echo
 				[ "$PP" = "$PP2" ] || just _fail "Passphrases do not match."
 			else
 				PP=$(openssl rand -base64 32)
@@ -103,7 +105,7 @@ luks host action='' ip='auto' wan='':
 			if $isolated ;then
 				NEWPP=$PP
 			else
-				sops set {{sopsSecretsFile}} '["luks"]["{{host}}"]["passphrase"]' "\"$PP\""
+				sops set {{sopsSecretsFile}} '["luks"]["{{host}}"]["passphrase"]' "$(jq -n --arg v "$PP" '$v')"
 			fi
 		elif ! hsops -d --extract '["luks"]["{{host}}"]["passphrase"]' "$store" >/dev/null 2>&1 ;then
 			hsops set "$store" '["luks"]["{{host}}"]["passphrase"]' \
@@ -210,7 +212,7 @@ luks host action='' ip='auto' wan='':
 			add_key "$PERHOST" "$NEWPP" "$dev" || just _fail "luksAddKey failed on $dev: sops unchanged."
 		done
 		just _sops_before_edit
-		hsops set "$store" '["luks"]["{{host}}"]["passphrase"]' "\"$NEWPP\""
+		hsops set "$store" '["luks"]["{{host}}"]["passphrase"]' "$(jq -n --arg v "$NEWPP" '$v')"
 		just _fix_fs_permissions
 		for dev in $devs ;do
 			printf '%s' "$NEWPP" | ssh nix@"$target" "sudo cryptsetup luksKillSlot -q --key-file=- '$dev' ${oldslot[$dev]}" \
@@ -313,7 +315,7 @@ luks host action='' ip='auto' wan='':
 		just _warn "$dev accepts no managed passphrase: host installed before the shared format."
 		if [ -z "${INSTALL:-}" ] ;then
 			echo -n "Legacy install passphrase of {{host}}: "
-			read -s INSTALL ; echo
+			IFS= read -rs INSTALL ; echo
 			[ -n "$INSTALL" ] || just _fail "Empty passphrase."
 		fi
 		add_key "$INSTALL" "$SHARED" "$dev" || just _fail "luksAddKey failed on $dev (wrong install passphrase?)."

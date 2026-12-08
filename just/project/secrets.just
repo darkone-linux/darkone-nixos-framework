@@ -40,10 +40,10 @@ passwd user hash='':
 			|| just _fail "Not a sha-512 crypt hash: expected the output of 'mkpasswd -m sha-512'."
 	else
 		echo -n "New password for {{user}}: "
-		read -s PASSWORD
+		IFS= read -rs PASSWORD
 		echo
 		echo -n "Please confirm: "
-		read -s PASSWORD_CONFIRM
+		IFS= read -rs PASSWORD_CONFIRM
 		echo
 		if [ "$PASSWORD" != "$PASSWORD_CONFIRM" ]; then
 			just _fail "Error: not corresponding."
@@ -224,9 +224,11 @@ yubikey user key='main' action='enroll':
 	# hosts use it to authorize new keyslots. Never displayed nor stored in clear.
 	if ! sops -d --extract '["luks-passphrase"]' {{sopsSecretsFile}} >/dev/null 2>&1 ;then
 		echo -n "LUKS passphrase typed at hosts install (disko): "
-		read -s LP ; echo
+		IFS= read -rs LP ; echo
 		[ -n "$LP" ] || just _fail "Empty passphrase."
-		sops set {{sopsSecretsFile}} '["luks-passphrase"]' "\"$LP\""
+
+		# JSON value from `jq`: a typed `\` or `"` reaches sops as typed.
+		sops set {{sopsSecretsFile}} '["luks-passphrase"]' "$(jq -n --arg v "$LP" '$v')"
 	fi
 	sops set {{sopsSecretsFile}} '["yubikey"]["{{user}}"]["{{key}}"]["luks-secret"]' "\"$secret\""
 
