@@ -209,6 +209,10 @@ _fixtures_gen_secrets:
 		echo "luks:"
 		echo "  server1:"
 		echo "    passphrase: test"
+		echo "restic-password-z1: test"
+		echo "restic:"
+		echo "  server1:"
+		echo "    rest-password: test"
 	} > "$SEC/secrets.yaml"
 
 	# Isolated host (`ai-space`): own sops file, `space1` of the microvm variant.
