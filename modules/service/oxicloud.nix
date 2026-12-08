@@ -160,8 +160,6 @@ in
       # Database
       #------------------------------------------------------------------------
 
-      services.postgresqlBackup.enable = true;
-
       # `ensureUsers` runs in `postgresql-setup.service`: upstream orders on
       # `postgresql.service` only, so a first boot races the role creation.
       systemd.services.oxicloud = {

@@ -185,8 +185,9 @@ in
           SMTP_FROM_NAME = "Vaultwarden ${params.fqdn}";
         };
 
-        # TODO: local backup strategy
-        # backupDir = "/persist/backup/vaultwarden";
+        # A live SQLite copy may not restore: nightly `sqlite3 .backup` (23:00)
+        # plus attachments and keys, picked up by restic's `system` category.
+        backupDir = "/var/backup/vaultwarden";
       };
     })
   ];

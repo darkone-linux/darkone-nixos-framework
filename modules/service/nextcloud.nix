@@ -419,9 +419,6 @@ in
         };
       };
 
-      # PostgreSQL backup (all databases by default)
-      services.postgresqlBackup.enable = true;
-
       #------------------------------------------------------------------------
       # Local admin account
       #------------------------------------------------------------------------

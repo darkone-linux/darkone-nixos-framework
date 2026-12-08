@@ -422,9 +422,6 @@ in
         ensureUsers = [ { name = "matrix-synapse"; } ];
       };
 
-      # PostgreSQL backup (all databases by default)
-      services.postgresqlBackup.enable = true;
-
       #------------------------------------------------------------------------
       # Synapse Server
       #------------------------------------------------------------------------

@@ -53,6 +53,13 @@
 # last successful run.
 # :::
 #
+# :::note[Databases are backed up as dumps]
+# A database copied while it runs may not restore. Every host running
+# PostgreSQL dumps all of its databases nightly to `/var/backup/postgresql`;
+# Vaultwarden copies its SQLite base to `/var/backup/vaultwarden`. Restore
+# from these dumps, not from `/var/lib`.
+# :::
+#
 # :::note[Cloud sync folders are never backed up]
 # A Nextcloud/ownCloud sync folder replicates a server-side original that is
 # backed up on its own, and restic never dedups across repositories. Caught by
@@ -399,6 +406,15 @@ in
         proxy.enable = false;
       };
     }
+
+    #------------------------------------------------------------------------
+    # Database dumps
+    #------------------------------------------------------------------------
+
+    # Live Postgres files may not restore: any host running it, restic client
+    # or not, dumps every database nightly (`backupAll`) to
+    # `/var/backup/postgresql`, which the `system` category covers.
+    { services.postgresqlBackup.enable = lib.mkDefault config.services.postgresql.enable; }
 
     (lib.mkIf cfg.enable {
 
