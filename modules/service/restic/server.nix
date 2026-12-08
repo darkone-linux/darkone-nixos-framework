@@ -19,16 +19,17 @@ let
   # One REST account per fleet hostname.
   serverHostnames = lib.unique (map (h: h.hostname) hosts);
 
-  # Runtime htpasswd assembly: one bcrypt entry per fleet hostname.
+  # Runtime htpasswd assembly: one bcrypt entry per fleet hostname. `-i`: the
+  # password comes on stdin, never in the process list.
   htpasswdFile = "/run/restic-rest/htpasswd";
   htpasswdLines = lib.concatStringsSep "\n" (
     lib.imap0 (
       idx: hostname:
       let
         pw = config.sops.secrets."restic/${hostname}/rest-password".path;
-        flag = if idx == 0 then "-bBc" else "-bB";
+        flag = if idx == 0 then "-ciB" else "-iB";
       in
-      ''${pkgs.apacheHttpd}/bin/htpasswd ${flag} "${htpasswdFile}" "${hostname}" "$(${pkgs.coreutils}/bin/cat ${pw})"''
+      ''${pkgs.apacheHttpd}/bin/htpasswd ${flag} "${htpasswdFile}" "${hostname}" < ${pw}''
     ) serverHostnames
   );
 in

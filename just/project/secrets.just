@@ -48,7 +48,9 @@ passwd user hash='':
 		if [ "$PASSWORD" != "$PASSWORD_CONFIRM" ]; then
 			just _fail "Error: not corresponding."
 		fi
-		HASH=$(mkpasswd -m sha-512 "$PASSWORD")
+
+		# `--stdin`: the password stays out of the process list.
+		HASH=$(mkpasswd -m sha-512 --stdin <<<"$PASSWORD")
 	fi
 
 	# `sops set`, never decrypt-edit-encrypt: an interrupted run would leave the
