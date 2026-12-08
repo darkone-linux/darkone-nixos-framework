@@ -47,6 +47,11 @@
       hcs.triggers.keys.idm = [ "enable" ];
     };
   };
+  luanti = {
+    reverseProxy = false;
+    uniquePerZone = true;
+    activation.profiles.minimal.triggers.keys.luanti = [ "enable" ];
+  };
   nfs = {
     reverseProxy = false;
   };

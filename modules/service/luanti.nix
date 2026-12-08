@@ -1,0 +1,121 @@
+# Luanti game server, Mineclonia in peaceful mode, for the zone and the tailnet.
+#
+# :::note[Activation]
+# Declare `services: luanti:` on one host of the zone (`config.yaml`). Players
+# join `luanti.<zone domain>` from Luanti's *Join Game* tab, on the UDP port
+# `dnfConfig.network.ports.luanti` (30200). Clients need no game installed:
+# the server streams it on connection.
+# :::
+#
+# :::tip[Peaceful by default]
+# `mcl_difficulty = peaceful`: no hostile mobs, no hunger, fast regeneration.
+# Override with `services.minetest-server.config.mcl_difficulty`. A
+# `/difficulty` chat command stores a per-world value that wins over it.
+# :::
+#
+# :::caution[Not port 30000]
+# Luanti's default port sits inside the LiveKit media range (30000-30100).
+# :::
+#
+# :::tip[Creative, damage, server settings]
+# Plain `services.minetest-server.config` keys, read at every start:
+# `creative_mode`, `enable_damage`, `name` (admin player), `default_privs`.
+# :::
+#
+# :::note[Mods]
+# `mods` maps a mod (or modpack) directory name to its source tree, always
+# loaded through `world/worldmods`. Mineclonia mods only: Minetest Game ones
+# (`default:*`) fail to load.
+#
+# ```nix
+# darkone.service.luanti.mods.areas = pkgs.fetchzip {
+#   url = "https://cdn.content.luanti.org/uploads/<file>.zip"; # ContentDB release
+#   hash = "sha256-…";
+# };
+# ```
+# :::
+#
+# World: `/var/lib/minetest/world`, covered by the `restic` system snapshot.
+
+{
+  lib,
+  pkgs,
+  dnfLib,
+  dnfConfig,
+  config,
+  host,
+  zone,
+  ...
+}:
+let
+  cfg = config.darkone.service.luanti;
+  port = dnfConfig.network.ports.luanti;
+  inherit (config.services.minetest-server) world;
+
+  # Built even without mods: a former link then loads nothing.
+  worldmods = pkgs.linkFarm "luanti-worldmods" cfg.mods;
+in
+{
+  options = {
+    darkone.service.luanti.enable = lib.mkEnableOption "Luanti game server (Mineclonia, peaceful)";
+    darkone.service.luanti.mods = lib.mkOption {
+      type = lib.types.attrsOf lib.types.path;
+      default = { };
+      description = "Mods always loaded, by directory name; each value is the mod's source tree";
+    };
+  };
+
+  config = lib.mkMerge [
+
+    #------------------------------------------------------------------------
+    # DNF Service configuration
+    #------------------------------------------------------------------------
+
+    {
+      darkone.system.services.service.luanti = {
+        displayOnHomepage = false;
+        proxy.enable = false;
+      };
+    }
+
+    #------------------------------------------------------------------------
+    # Luanti server
+    #------------------------------------------------------------------------
+
+    (lib.mkIf cfg.enable {
+      darkone.system.services = dnfLib.enableBlock "luanti";
+
+      services.minetest-server = {
+        enable = true;
+        inherit port;
+        gameId = "mineclonia";
+        world = "/var/lib/minetest/world";
+        config.mcl_difficulty = lib.mkDefault "peaceful";
+      };
+
+      # Luanti ships no game: `pkgs.mineclonia` provides it.
+      systemd.services.minetest-server.environment.LUANTI_GAME_PATH =
+        "${pkgs.mineclonia}/share/luanti/games";
+
+      # `worldmods/` is the only mod dir loaded without `load_mod_*` keys in
+      # `world.mt` (server state). `ln -T` fails on a hand-made directory
+      # rather than replacing it; without `mods`, such a directory is kept.
+      systemd.services.minetest-server.preStart = ''
+        ${pkgs.coreutils}/bin/mkdir -p ${world}
+        if [ -L ${world}/worldmods ] || ${lib.boolToString (cfg.mods != { })}; then
+          ${pkgs.coreutils}/bin/ln -sfnT ${worldmods} ${world}/worldmods
+        fi
+      '';
+
+      # UDP, not reverse-proxied: open on the gateway too. Tailnet peers reach
+      # a gateway's LAN address through `tailscale0`, a LAN host through the
+      # gateway's subnet route.
+      networking.firewall = lib.mkMerge [
+        (lib.setAttrByPath (dnfLib.getInternalInterfaceFwPath host zone) { allowedUDPPorts = [ port ]; })
+        (lib.mkIf (dnfLib.isGateway host zone) {
+          interfaces.${dnfLib.constants.vpnInterface}.allowedUDPPorts = [ port ];
+        })
+      ];
+    })
+  ];
+}

@@ -186,6 +186,10 @@
     livekitRtcUdpStart = 30000;
     livekitRtcUdpEnd = 30100;
 
+    # Luanti game server (UDP). Upstream default 30000 sits in the LiveKit
+    # range above. modules/service/luanti.nix
+    luanti = 30200;
+
     # Coturn UDP media relay, one port per allocation. Bounds of a range, not
     # two listeners: everything between them is bound on demand.
     #
