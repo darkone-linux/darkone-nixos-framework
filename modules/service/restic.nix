@@ -55,10 +55,10 @@
 #
 # :::note[Databases are backed up as dumps]
 # A database copied while it runs may not restore. Every host running
-# PostgreSQL dumps all of its databases to `/var/backup/postgresql`: right
-# before each `system` job, or nightly without one. Vaultwarden copies its
-# SQLite base to `/var/backup/vaultwarden`. Restore from these dumps, not
-# from `/var/lib`.
+# PostgreSQL dumps all of its databases to `/var/backup/postgresql`, once a
+# night: right before its earliest `system` job (later ones reuse it), at
+# 01:15 without one. Vaultwarden copies its SQLite base to
+# `/var/backup/vaultwarden`. Restore from these dumps, not from `/var/lib`.
 # :::
 #
 # :::note[Cloud sync folders are never backed up]
@@ -264,10 +264,20 @@ let
   backupUnits = map (b: "restic-backups-${b.name}") backupList;
 
   # `system` jobs carry `/var/backup`, hence the database dumps.
-  systemUnits = map (b: "restic-backups-${b.name}") (
-    lib.filter (b: lib.hasPrefix "system-" b.name) backupList
-  );
-  dumpsInSystem = config.services.postgresqlBackup.enable && systemUnits != [ ];
+  systemJobs = map (b: b.name) (lib.filter (b: lib.hasPrefix "system-" b.name) backupList);
+  dumpsInSystem = config.services.postgresqlBackup.enable && systemJobs != [ ];
+
+  # `HH:MM` of a job's final timer (host `mkForce` included), `99:99` if
+  # unreadable. shortcut: clock order, a schedule across midnight (23:30 then
+  # 00:30) dumps at 00:30; compare within the night if one ever does.
+  timeOf =
+    job:
+    let
+      at = toString (config.services.restic.backups.${job}.timerConfig.OnCalendar or "");
+      m = builtins.match "(.* )?([0-9]{2}:[0-9]{2})(:[0-9]{2})?" at;
+    in
+    if m == null then "99:99" else builtins.elemAt m 1;
+  dumpJob = lib.head (lib.sort (a: b: timeOf a < timeOf b) systemJobs);
 
   # Zones whose repository passphrase must be available on this host (one per
   # target zone). A host-specific backup referencing another zone passphrase
@@ -483,14 +493,19 @@ in
           }
         ) (lib.filterAttrs (_: b: restEndpoint b.repository != null) config.services.restic.backups))
 
-        # Tonight's dump in tonight's snapshot: a `system` job starts the
-        # Postgres dump and waits for it. `wants`: a failed dump never blocks
-        # the backup.
+        # Tonight's dump in tonight's snapshot, made once: the earliest `system`
+        # job starts it, every one waits for a running dump. `wants`: a failed
+        # dump never blocks the backup.
         (lib.mkIf dumpsInSystem (
-          lib.genAttrs systemUnits (_: {
-            wants = [ "postgresqlBackup.service" ];
-            after = [ "postgresqlBackup.service" ];
-          })
+          lib.listToAttrs (
+            map (job: {
+              name = "restic-backups-${job}";
+              value = {
+                wants = lib.optional (job == dumpJob) "postgresqlBackup.service";
+                after = [ "postgresqlBackup.service" ];
+              };
+            }) systemJobs
+          )
         ))
       ];
 
