@@ -214,9 +214,12 @@ while IFS=$'\t' read -r gen unitKeys; do
   created=$((created + ${#missing[@]}))
 done < <(jq -r '.generate[] | [.gen, (.keys | join(" "))] | @tsv' "$work/plan.json")
 
+# Encrypted aside, then copied: the tracked file never holds clear text, even
+# when sops fails or the run is interrupted. `--filename-override` keeps the
+# `.sops.yaml` rule of the target (an isolated host's own recipients).
 if [ "$created" -gt 0 ]; then
-  cp "$plain" "$secrets"
-  sops -e -i "$secrets"
+  sops -e --filename-override "$secrets" "$plain" >"$work/secrets.enc"
+  cp "$work/secrets.enc" "$secrets"
 fi
 
 #------------------------------------------------------------------------------

@@ -51,18 +51,13 @@ passwd user hash='':
 		HASH=$(mkpasswd -m sha-512 "$PASSWORD")
 	fi
 
-	# sops -i and yq --inplace both do an atomic rename inside usr/secrets/, which
-	# is darkone-owned in the default state. _sops_before_edit chowns it to
-	# nix for the duration of the edit; _fix_fs_permissions restores at the
-	# end. Explicit key: sops decrypts without the ambient
-	# ~/.config/sops/age key.
+	# `sops set`, never decrypt-edit-encrypt: an interrupted run would leave the
+	# tracked file in clear text. usr/secrets/ is darkone-owned: chowned to nix
+	# for the edit, restored after. Explicit key, not the ambient sops one.
 	just _sops_before_edit
 	export SOPS_AGE_KEY_FILE={{sopsInfraKeyFile}}
 	just _log "Updating {{user}} password..." "SOPS"
-	export HASH
-	sops -d -i {{sopsSecretsFile}}
-	yq --inplace '.user."{{user}}"."password-hash" = strenv(HASH)' {{sopsSecretsFile}}
-	sops -e -i {{sopsSecretsFile}}
+	sops set {{sopsSecretsFile}} '["user"]["{{user}}"]["password-hash"]' "\"$HASH\""
 	just _fix_fs_permissions
 	just _log "OK, password updated for {{user}}" "SOPS"
 	just _log "Now deploy with 'just apply @user-{{user}}'" "SOPS"
