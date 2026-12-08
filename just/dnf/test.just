@@ -209,6 +209,8 @@ _fixtures_gen_secrets:
 		echo "luks:"
 		echo "  server1:"
 		echo "    passphrase: test"
+		echo "oidc-secret-internal: test"
+		echo "oauth2-proxy-cookie-internal-service: test"
 		echo "restic-password-z1: test"
 		echo "restic:"
 		echo "  server1:"
