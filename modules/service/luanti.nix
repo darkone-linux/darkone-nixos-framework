@@ -7,6 +7,11 @@
 # the server streams it on connection.
 # :::
 #
+# :::caution[Personal devices on the tailnet]
+# The headscale policy opens only HTTPS to them: add a `policy.extraAcls` rule
+# on the HCS, e.g. `dst = [ "<host>:30200" ]` for `autogroup:member`.
+# :::
+#
 # :::tip[Peaceful by default]
 # `mcl_difficulty = peaceful`: no hostile mobs, no hunger, fast regeneration.
 # Override with `services.minetest-server.config.mcl_difficulty`. A
