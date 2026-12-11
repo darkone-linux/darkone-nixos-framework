@@ -96,6 +96,9 @@
 # (`@whatsappbot`, `@signalbot`, ... then `login`); sessions are isolated per
 # user. Bridge administrators: cf. "Administrators" above.
 #
+# Telegram is off by default: the legacy python bridge no longer starts
+# (`pkg_resources` removed from setuptools >= 81).
+#
 # :::caution[WhatsApp contact names]
 # Since v26.08, DMs use LID ghosts, often without push name: rooms show the
 # phone number. `bridges.whatsapp.contactNames` puts the address-book name
@@ -280,9 +283,12 @@ in
           default = true;
           description = "Mautrix Signal bridge (login by QR code).";
         };
+
+        # Legacy python bridge, unmaintained: broken since setuptools >= 81
+        # drops `pkg_resources`. Off until a Go bridgev2 release lands in nixpkgs.
         telegram.enable = lib.mkOption {
           type = lib.types.bool;
-          default = true;
+          default = false;
           description = "Mautrix Telegram bridge (login by phone number).";
         };
         messenger.enable = lib.mkOption {
