@@ -46,7 +46,7 @@ let
   normal-users = builtins.filter (user: config.users.users.${user}.isNormalUser) all-users;
 
   # Stable: the plugin makes it unfree, so built here on every nixpkgs bump;
-  # stable moves far less. Unstable 3.26.4 also fails (makeCWrapper argument).
+  # stable moves far less.
   hplip = pkgs-stable.hplipWithPlugin;
 
   # Several queues may share one driver package.
