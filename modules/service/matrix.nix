@@ -96,6 +96,12 @@
 # (`@whatsappbot`, `@signalbot`, ... then `login`); sessions are isolated per
 # user. Bridge administrators: cf. "Administrators" above.
 #
+# :::caution[WhatsApp contact names]
+# Since v26.08, DMs use LID ghosts, often without push name: rooms show the
+# phone number. `bridges.whatsapp.contactNames` puts the address-book name
+# first; single linked account only, contacts are shared between accounts.
+# :::
+#
 # Double puppeting: official appservice method
 # (https://docs.mau.fi/bridges/general/double-puppeting.html). A shared
 # `doublepuppet` appservice token lets bridges send remote-originated messages
@@ -264,6 +270,11 @@ in
           default = true;
           description = "Mautrix WhatsApp bridge (login by QR code).";
         };
+
+        # Ghosts are shared by every linked account: one address book would
+        # rename contacts for all, and expose its names to the others.
+        whatsapp.contactNames = lib.mkEnableOption "address-book names for WhatsApp contacts (single linked account only)";
+
         signal.enable = lib.mkOption {
           type = lib.types.bool;
           default = true;

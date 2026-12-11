@@ -240,6 +240,12 @@ in
                 # re-inviting every user to a "WhatsApp Status Broadcast" room.
                 network.enable_status_broadcast = false;
               }
+
+              # Address-book name first: LID ghosts (v26.08+) often lack a push
+              # name, so the default template falls back to the phone number.
+              (lib.mkIf cfg.bridges.whatsapp.contactNames {
+                network.displayname_template = ''{{or .FullName .BusinessName .PushName .Phone .RedactedPhone "Unknown user"}}'';
+              })
             ];
           };
         }
