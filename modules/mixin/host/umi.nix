@@ -73,7 +73,7 @@ let
     flashbackEnabled = gnomeCfg.flashback.enableMetacity || gnomeCfg.flashback.customSessions != [ ];
   };
   cinnamonOverrides = pkgs.cinnamon-gsettings-overrides.override {
-    inherit (config.services.xserver.desktopManager.cinnamon)
+    inherit (config.services.desktopManager.cinnamon)
       extraGSettingsOverridePackages
       extraGSettingsOverrides
       ;
@@ -115,11 +115,11 @@ in
     darkone.service.audio.enable = lib.mkDefault true;
 
     # X11 desktop for the UMI sessions, launched by GDM alongside GNOME
-    services.xserver.desktopManager.cinnamon.enable = true;
+    services.desktopManager.cinnamon.enable = true;
 
     # Dark mode of the Mint-Y style, as Cinnamon's Themes page writes it (panel
     # already dark): user-overridable defaults, GNOME sessions are dark too.
-    services.xserver.desktopManager.cinnamon.extraGSettingsOverrides = ''
+    services.desktopManager.cinnamon.extraGSettingsOverrides = ''
       [org.cinnamon.desktop.interface]
       gtk-theme='Mint-Y-Dark-Aqua'
 
