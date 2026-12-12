@@ -29,6 +29,13 @@
 # `motd`.
 # :::
 #
+# :::tip[Shared world]
+# Defaults: `areas.self_protection = true` (`/protect`, 4 areas of 64×128×64
+# per player), `enable_fire = false`, `mcl_explosions_griefing = false`,
+# `enable_rollback_recording = true` (`/rollback`), `mcl_signs_editable =
+# true`, `mcl_playersSleepingPercentage = 50`.
+# :::
+#
 # :::note[Mods]
 # `mods` maps a mod (or modpack) directory name to its source tree, always
 # loaded through `world/worldmods`. Mineclonia mods only: Minetest Game ones
@@ -106,6 +113,15 @@ in
           creative_mode = lib.mkDefault true;
           enable_damage = lib.mkDefault false;
           default_privs = lib.mkDefault "interact, shout, fast"; # New accounts only; `fly` left out
+
+          # Shared world: players protect their own land, fire and TNT spare
+          # builds, `/rollback` undoes one player's changes.
+          "areas.self_protection" = lib.mkDefault true;
+          enable_fire = lib.mkDefault false;
+          mcl_explosions_griefing = lib.mkDefault false;
+          enable_rollback_recording = lib.mkDefault true;
+          mcl_signs_editable = lib.mkDefault true;
+          mcl_playersSleepingPercentage = lib.mkDefault 50;
         };
       };
 
