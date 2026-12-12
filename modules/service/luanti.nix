@@ -38,15 +38,15 @@
 #
 # :::note[Mods]
 # `mods` maps a mod (or modpack) directory name to its source tree, always
-# loaded through `world/worldmods`. Mineclonia mods only: Minetest Game ones
-# (`default:*`) fail to load.
+# loaded through `world/worldmods`. Mineclonia or game-agnostic mods only:
+# Minetest Game ones (`default:*`) fail to load.
 #
-# Default set: `areas`, `mcl_cozy`, `mcl_decor`, `x_farming`,
-# `discovery_maps`, `everness`. A mod of the same name replaces a default one;
-# `lib.mkForce` on `mods` replaces the whole set.
+# Default set, by category, in `luanti/mods.nix`: building and decoration,
+# exploration and ambience, shared life, animals and farming. A mod of the
+# same name replaces a default one; `lib.mkForce` on `mods` replaces the set.
 #
 # ```nix
-# darkone.service.luanti.mods.leads = pkgs.fetchzip {
+# darkone.service.luanti.mods.mymod = pkgs.fetchzip {
 #   url = "https://cdn.content.luanti.org/uploads/<file>.zip"; # ContentDB release
 #   hash = "sha256-…";
 # };

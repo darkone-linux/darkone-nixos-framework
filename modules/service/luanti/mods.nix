@@ -14,11 +14,9 @@
   config = lib.mkIf config.darkone.service.luanti.enable {
     darkone.service.luanti.mods = lib.mapAttrs (_: lib.mkDefault) {
 
-      # Build protection (/protect) — ShadowNinja, 2026-07-30
-      areas = pkgs.fetchzip {
-        url = "https://cdn.content.luanti.org/uploads/5fd8d24be6.zip";
-        hash = "sha256-psGuOGzUhaiA7D+/xMGR6moF+LmQQ5CsBm23bGIvzdA=";
-      };
+      #----------------------------------------------------------------------
+      # Building and decoration
+      #----------------------------------------------------------------------
 
       # Furniture and decorations (needs mcl_cozy) — EmoryNB, 2.0_01
       mcl_decor = pkgs.fetchzip {
@@ -32,30 +30,69 @@
         hash = "sha256-Cq8HMSOCavF0AGOZf9ZD0VXKQdR2/b+F/+8OlQNNGo0=";
       };
 
-      # Harvest and replant in one click — erlehmann, 2023-09-10
-      # mcl_quick_harvest_replant = pkgs.fetchzip {
-      #   url = "https://cdn.content.luanti.org/uploads/90251a2992.zip";
-      #   hash = "sha256-VugVgUsCHclA4l7btZR05UCEqPCUUpIsDC0KAvEV9nM=";
-      # };
-
-      # Extended farming: crops, bees, fishing — SaKeL, 4.3.6
-      x_farming = pkgs.fetchzip {
-        url = "https://cdn.content.luanti.org/uploads/11546800d0.zip";
-        stripRoot = false; # Archive without a root directory
-        hash = "sha256-SGvLrqS1qDCAN+hwm8sN/DYdyTEI+fELyEWYautun74=";
+      # Mass editing: copy, fill, replace (`worldedit` priv) — sfan5, 2026-09-05
+      # `worldedit_gui` dropped: needs sfinv or Unified Inventory, absent from
+      # Mineclonia (load error); chat commands remain.
+      worldedit = pkgs.applyPatches {
+        name = "worldedit";
+        src = pkgs.fetchzip {
+          url = "https://cdn.content.luanti.org/uploads/a784796b67.zip";
+          hash = "sha256-D+72KOsCj9iIL/xL4YR7DNQSpKzuuk+s3la8p0m8dYI=";
+        };
+        postPatch = "rm -r worldedit_gui";
       };
 
-      # Leads to move animals around — SilverSandstone, 0.4.0
-      # leads = pkgs.fetchzip {
-      #   url = "https://cdn.content.luanti.org/uploads/4a97f0585a.zip";
-      #   hash = "sha256-H+dlg1ZAUSy6MWyjF3uhZsShu4Go6qzNiruetnyJ4Ms=";
-      # };
+      # Wand placing a whole face of blocks at once — rstcxk, 1.5.0
+      builders_wand = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/8f6a543773.zip";
+        hash = "sha256-R/IqW5fVGqqHyuJndO52PiSqoTiuB5BMmI74sxHsOyI=";
+      };
 
-      # Backpacks — MatthiasZM96, 1.0
-      # mcl_backpack = pkgs.fetchzip {
-      #   url = "https://cdn.content.luanti.org/uploads/99e08e623f.zip";
-      #   hash = "sha256-mMRVaCOZRn5NOaGsVpbcQkiCGhAqJB/CCX5+sOQl780=";
-      # };
+      # 3D ladders in many materials — Linuxdirk, 2026-09-05
+      ladders_3d = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/348c84da10.zip";
+        hash = "sha256-xNePVQr6kiDqVR1Bou3XR8/5B/BWdjvBZbN2AtqLya8=";
+      };
+
+      # Chimneys — Frederik, 1.4
+      chimney = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/efe5db216b.zip";
+        hash = "sha256-ZRqjeNUrrDGOoy45DqKZUtcDBqjF1C3bBRXhaTwCgoI=";
+      };
+
+      # Flower beds where flowers grow — ZenonSeth, 2.1.1
+      flowerbeds = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/47e5b65e0e.zip";
+        hash = "sha256-bt7je1hPDQE1Qr3c8Pze1Pxe+2elpQsK8zlBG+zhkqw=";
+      };
+
+      # Tuff decorative variants — ems111, 2.0.261127
+      vl_tuff_extras = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/89b493d855.zip";
+        hash = "sha256-VzJ3484VuE2U6UkbuptHqHpjhcGLQx3duMHPisy9vIQ=";
+      };
+
+      # Hollow logs and stems — dougsouza26, 1.1.0.1
+      jds_hollow_logs = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/687f1e0c85.zip";
+        hash = "sha256-Tqv3wsvdZiICuV+GCdGJllSMek7FHf5ST8HOgNm81PI=";
+      };
+
+      # Armor stand holding a weapon and a shield — nandology, The axe change
+      armor_stand_arms = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/bbc5e88a76.zip";
+        hash = "sha256-DHX093tIV2MPS6OvpdNGvGlQgwOc8vaLD5OJPVN+8bY=";
+      };
+
+      # Altar, bell, candles, pews, stained glass — SFENCE, 2.0.4
+      church = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/258dd9730b.zip";
+        hash = "sha256-gEbKeL92fJ/gbacGdgvd2QsDj6LRHu8C3ZNOiK1g/1U=";
+      };
+
+      #----------------------------------------------------------------------
+      # Exploration and ambience
+      #----------------------------------------------------------------------
 
       # Full-screen map, filled while exploring — TomCon, 1.0.1
       discovery_maps = pkgs.fetchzip {
@@ -92,6 +129,61 @@
           end
           EOF
         '';
+      };
+
+      #----------------------------------------------------------------------
+      # Shared life
+      #----------------------------------------------------------------------
+
+      # Build protection (/protect) — ShadowNinja, 2026-07-30
+      areas = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/5fd8d24be6.zip";
+        hash = "sha256-psGuOGzUhaiA7D+/xMGR6moF+LmQQ5CsBm23bGIvzdA=";
+      };
+
+      #----------------------------------------------------------------------
+      # Animals and farming
+      #----------------------------------------------------------------------
+
+      # Extended farming: crops, bees, fishing — SaKeL, 4.3.6
+      x_farming = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/11546800d0.zip";
+        stripRoot = false; # Archive without a root directory
+        hash = "sha256-SGvLrqS1qDCAN+hwm8sN/DYdyTEI+fELyEWYautun74=";
+      };
+
+      # Harvest and replant in one click — erlehmann, 2023-09-10
+      # mcl_quick_harvest_replant = pkgs.fetchzip {
+      #   url = "https://cdn.content.luanti.org/uploads/90251a2992.zip";
+      #   hash = "sha256-VugVgUsCHclA4l7btZR05UCEqPCUUpIsDC0KAvEV9nM=";
+      # };
+
+      # Leads to move animals around — SilverSandstone, 0.4.0
+      # leads = pkgs.fetchzip {
+      #   url = "https://cdn.content.luanti.org/uploads/4a97f0585a.zip";
+      #   hash = "sha256-H+dlg1ZAUSy6MWyjF3uhZsShu4Go6qzNiruetnyJ4Ms=";
+      # };
+
+      # Backpacks — MatthiasZM96, 1.0
+      # mcl_backpack = pkgs.fetchzip {
+      #   url = "https://cdn.content.luanti.org/uploads/99e08e623f.zip";
+      #   hash = "sha256-mMRVaCOZRn5NOaGsVpbcQkiCGhAqJB/CCX5+sOQl780=";
+      # };
+
+      #----------------------------------------------------------------------
+      # Libraries
+      #----------------------------------------------------------------------
+
+      # Formspec layout library (builders_wand) — luk3yx, 2026-03-03
+      flow = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/4e4deed926.zip";
+        hash = "sha256-3MIhtVE30DflYWeFQR2wuYvkoUYN2UNXVeBkFrdWCVI=";
+      };
+
+      # Formspec parser (flow) — luk3yx, 2024-08-08
+      formspec_ast = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/aaac2755e3.zip";
+        hash = "sha256-8D0pq+FHI5R5rXH2UQKHDbX1rfFhWVYTqlFcSA3TZSc=";
       };
     };
   };
