@@ -156,6 +156,46 @@
       };
 
       #----------------------------------------------------------------------
+      # Transport
+      #----------------------------------------------------------------------
+
+      # Cars, buggy, motorcycle, scooter — apercy, 0.74
+      automobiles_pck = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/fc944c216f.zip";
+        hash = "sha256-RXnbrJ59nCWxAq+1dGzq9Uar5BgClJnuUIOEo014Up4=";
+      };
+
+      # Steampunk blimp, several passengers — apercy, 0.60
+      steampunk_blimp = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/62aefece71.zip";
+        hash = "sha256-XgV8hMhVLr56TtUimBv4NQUL+d3RKXLyinXueaSbzcc=";
+      };
+
+      # Super Cub airplane — apercy, 0.64a
+      supercub = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/4cddc94cd5.zip";
+        hash = "sha256-4HUlgUP07Vp0NxFvtvEAQauCPz+Pfcro7PdY4Gn6hh4=";
+      };
+
+      # Hydroplane (needs supercub) — apercy, 0.63a
+      hidroplane = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/8507fff0e5.zip";
+        hash = "sha256-wvqzE+Uw7PATZ2nCfM6Vx8m7lhRSmw3bSu0ubyErHI8=";
+      };
+
+      # Portals teleporting between linked places — Mish7913, 1.0.6
+      warp_portal = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/b44163f1b0.zip";
+        hash = "sha256-nmBb9uOFjYfP147nReq1z7wDopI0/162ZQJh7xNFDuk=";
+      };
+
+      # Escalators on stairs — ronrob-lu, 2026-07-27
+      escalator = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/d5f769c047.zip";
+        hash = "sha256-/e2xrmg9sdDenTLur5RNNhhWgs8mYxOKLtWCX6tVpBM=";
+      };
+
+      #----------------------------------------------------------------------
       # Shared life
       #----------------------------------------------------------------------
 
@@ -202,6 +242,12 @@
       flow = pkgs.fetchzip {
         url = "https://cdn.content.luanti.org/uploads/4e4deed926.zip";
         hash = "sha256-3MIhtVE30DflYWeFQR2wuYvkoUYN2UNXVeBkFrdWCVI=";
+      };
+
+      # Aircraft library (blimp, airplanes) — apercy, 0.97
+      airutils = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/cc6062d99e.zip";
+        hash = "sha256-aK98dcDyhcMQh3LAqSh76R5fGqcD/XQuZP97rV5FgR4=";
       };
 
       # Formspec parser (flow) — luk3yx, 2024-08-08

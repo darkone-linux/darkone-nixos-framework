@@ -42,8 +42,9 @@
 # Minetest Game ones (`default:*`) fail to load.
 #
 # Default set, by category, in `luanti/mods.nix`: building and decoration,
-# exploration and ambience, shared life, animals and farming. A mod of the
-# same name replaces a default one; `lib.mkForce` on `mods` replaces the set.
+# exploration and ambience, transport, shared life, animals and farming. A mod
+# of the same name replaces a default one; `lib.mkForce` on `mods` replaces
+# the set.
 #
 # ```nix
 # darkone.service.luanti.mods.mymod = pkgs.fetchzip {
