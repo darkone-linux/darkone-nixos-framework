@@ -25,8 +25,8 @@
 # :::tip[Creative, damage, server settings]
 # Plain `services.minetest-server.config` keys, read at every start. Defaults:
 # `creative_mode = true`, `enable_damage = false`, `default_privs =
-# "interact, shout, fast"` (new accounts only). Also: `name` (admin player),
-# `motd`.
+# "interact, shout, fast, home, tp"`. Also: `name` (admin player), `motd`.
+# `default_privs` covers new accounts only: `/privman` grants older ones.
 # :::
 #
 # :::tip[Shared world]
@@ -42,9 +42,9 @@
 # Minetest Game ones (`default:*`) fail to load.
 #
 # Default set, by category, in `luanti/mods.nix`: building and decoration,
-# exploration and ambience, transport, shared life, animals and farming. A mod
-# of the same name replaces a default one; `lib.mkForce` on `mods` replaces
-# the set.
+# exploration and ambience, transport, shared life, administration, animals and
+# farming. A mod of the same name replaces a default one; `lib.mkForce` on
+# `mods` replaces the set.
 #
 # ```nix
 # darkone.service.luanti.mods.mymod = pkgs.fetchzip {
@@ -113,7 +113,7 @@ in
           mcl_difficulty = lib.mkDefault "peaceful";
           creative_mode = lib.mkDefault true;
           enable_damage = lib.mkDefault false;
-          default_privs = lib.mkDefault "interact, shout, fast"; # New accounts only; `fly` left out
+          default_privs = lib.mkDefault "interact, shout, fast, home, tp"; # New accounts only; `fly` left out
 
           # Shared world: players protect their own land, fire and TNT spare
           # builds, `/rollback` undoes one player's changes.

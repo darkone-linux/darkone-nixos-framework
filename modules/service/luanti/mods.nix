@@ -205,6 +205,34 @@
         hash = "sha256-psGuOGzUhaiA7D+/xMGR6moF+LmQQ5CsBm23bGIvzdA=";
       };
 
+      # Tool protecting an area in two clicks — rangeTonic, 2026.01.28
+      areas_helper_tools = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/4d9f0a90d4.zip";
+        hash = "sha256-XJJ9Lx5l7UblBTm0p2LsIFTm7mwjCUJrMB6eshEGsmI=";
+      };
+
+      # /sethome, /home (`home` priv) — Luanti, 2026-07-14
+      sethome = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/ea474c7701.zip";
+        hash = "sha256-i4pxn5tSbjhVCZLDu/iZ6tjFtdJSkri/frRc1srb4tc=";
+      };
+
+      # /tpr: teleport to a player who accepts (`tp` priv) — Traxie21, 2025-03-23
+      tpr = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/ef8c524e5d.zip";
+        hash = "sha256-61dYQ3QqwnljGre5XivVozBCeaOd2UZOBeVbAGk8zF0=";
+      };
+
+      #----------------------------------------------------------------------
+      # Administration
+      #----------------------------------------------------------------------
+
+      # /privman: privileges GUI, offline players too — Impulse, 2026-08-18
+      priviledges_manager = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/af960ff025.zip";
+        hash = "sha256-vzzv/HH3OzxocMhuvi6kne96CFnX1Eq547EPN9Na82g=";
+      };
+
       #----------------------------------------------------------------------
       # Animals and farming
       #----------------------------------------------------------------------
