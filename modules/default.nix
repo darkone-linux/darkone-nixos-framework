@@ -67,6 +67,7 @@
     ./service/jitsi-meet.nix
     ./service/loki.nix
     ./service/luanti.nix
+    ./service/luanti/mods.nix
     ./service/matrix-admin.nix
     ./service/matrix.nix
     ./service/matrix/bridges.nix
