@@ -251,16 +251,38 @@
       # };
 
       # Leads to move animals around — SilverSandstone, 0.4.0
-      # leads = pkgs.fetchzip {
-      #   url = "https://cdn.content.luanti.org/uploads/4a97f0585a.zip";
-      #   hash = "sha256-H+dlg1ZAUSy6MWyjF3uhZsShu4Go6qzNiruetnyJ4Ms=";
-      # };
+      leads = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/4a97f0585a.zip";
+        hash = "sha256-H+dlg1ZAUSy6MWyjF3uhZsShu4Go6qzNiruetnyJ4Ms=";
+      };
+
+      # Copper golem to build, sorts items into chests — nandology, 2026-07-28
+      copper_golem = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/4d010c220f.zip";
+        hash = "sha256-MGrUvoimVrggH4QyLZsxPE4cWRdE7yS4Itu/ZP/1UG8=";
+      };
+
+      # Crystals and a little pet that grows — Psyco, 2026-03-26
+      uwu = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/2fd07d2342.zip";
+        hash = "sha256-IVbjQxBwMOnqXEPgSCoEE70a3j+cuIxgHNAkbStt2fQ=";
+      };
 
       # Backpacks — MatthiasZM96, 1.0
       # mcl_backpack = pkgs.fetchzip {
       #   url = "https://cdn.content.luanti.org/uploads/99e08e623f.zip";
       #   hash = "sha256-mMRVaCOZRn5NOaGsVpbcQkiCGhAqJB/CCX5+sOQl780=";
       # };
+
+      #----------------------------------------------------------------------
+      # Automation
+      #----------------------------------------------------------------------
+
+      # Item transport, networked storage, signals — ZenonSeth, 2.0.14
+      logistica = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/db43f05790.zip";
+        hash = "sha256-hlb/fYlcNvyLwrUMoFM7p+qIhTZ4hPZDzjk3uEmQqYc=";
+      };
 
       #----------------------------------------------------------------------
       # Libraries

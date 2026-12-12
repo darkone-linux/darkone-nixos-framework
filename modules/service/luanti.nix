@@ -43,8 +43,8 @@
 #
 # Default set, by category, in `luanti/mods.nix`: building and decoration,
 # exploration and ambience, transport, shared life, administration, animals and
-# farming. A mod of the same name replaces a default one; `lib.mkForce` on
-# `mods` replaces the set.
+# farming, automation. A mod of the same name replaces a default one;
+# `lib.mkForce` on `mods` replaces the set.
 #
 # ```nix
 # darkone.service.luanti.mods.mymod = pkgs.fetchzip {
