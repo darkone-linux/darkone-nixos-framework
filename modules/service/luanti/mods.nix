@@ -101,10 +101,34 @@
       };
 
       # Sound subtitles (accessibility) — SilverSandstone, 0.4.1
-      # subtitles = pkgs.fetchzip {
-      #   url = "https://cdn.content.luanti.org/uploads/163a895008.zip";
-      #   hash = "sha256-xTNPCSMVZN2YurVQzct10g8hjRUggSRSXWnoT6AEsUQ=";
-      # };
+      subtitles = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/163a895008.zip";
+        hash = "sha256-xTNPCSMVZN2YurVQzct10g8hjRUggSRSXWnoT6AEsUQ=";
+      };
+
+      # Shows the name of the block or creature in sight — cjgray24, 1.1.1
+      eye_spy = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/57e7056c47.zip";
+        hash = "sha256-A6wRPBFhYixfUqZaaSkB66o0IG5bVxOfdlqPQL4a0TI=";
+      };
+
+      # Ambient sounds by biome — n0RE5, v1.2.1
+      ambient_sounds = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/169ec3b836.zip";
+        hash = "sha256-Wm4ddwBbeLcIsfYcWNupc6o2+F4e4kuI/JyWAYvWtEY=";
+      };
+
+      # Particle waterfalls and lavafalls — Just_Visiting, 2026-12-02
+      falls = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/ee2f356edf.zip";
+        hash = "sha256-kiS6S5KRHsmuriiBmj8ZOT1NoHfADLgsAfjLkjJ9zfo=";
+      };
+
+      # Extra structures, in still unexplored areas — mt-mods, 1.5.0
+      mcl_extra_structures = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/e00041be5b.zip";
+        hash = "sha256-XBnvR/FrcjqKx0ULQMuUYm/PooYJi09SgCkew+5PT64=";
+      };
 
       # New biomes, in still unexplored areas — SaKeL, 3.4.8
       # Patched, two infinite recursions under Mineclonia 0.124 (server crash):
