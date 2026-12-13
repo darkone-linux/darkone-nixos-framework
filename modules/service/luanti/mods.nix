@@ -30,6 +30,24 @@
         hash = "sha256-Cq8HMSOCavF0AGOZf9ZD0VXKQdR2/b+F/+8OlQNNGo0=";
       };
 
+      # Bathroom, kitchen, living room, lighting, doors, fences — mt-mods, 2026-02-15
+      # Dropped, Mineclonia has them or they break there: item frames, beds
+      # (call MTG `beds:bed`, no sleep), cobweb, 3D overrides of MTG nodes.
+      homedecor_modpack = pkgs.applyPatches {
+        name = "homedecor_modpack";
+        src = pkgs.fetchzip {
+          url = "https://cdn.content.luanti.org/uploads/239ef3e3e4.zip";
+          hash = "sha256-oI2eArrFEbIaE1auG4qBEqvsb63/hqM8phcQwOlwgC0=";
+        };
+        postPatch = "rm -r itemframes homedecor_bedroom homedecor_cobweb homedecor_3d_extras";
+      };
+
+      # Piano, gramophone, grandfather clock, globe, drawers — wsor4035, 2026-01-12
+      interior_decor = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/1dbe5c096c.zip";
+        hash = "sha256-+75Lbsyy1EkALBcloe/W0BDfrMRQ8mWXHg45BOuGDzQ=";
+      };
+
       # Mass editing: copy, fill, replace (`worldedit` priv) — sfan5, 2026-09-05
       # `worldedit_gui` dropped: needs sfinv or Unified Inventory, absent from
       # Mineclonia (load error); chat commands remain.
@@ -313,6 +331,24 @@
       formspec_ast = pkgs.fetchzip {
         url = "https://cdn.content.luanti.org/uploads/aaac2755e3.zip";
         hash = "sha256-8D0pq+FHI5R5rXH2UQKHDbX1rfFhWVYTqlFcSA3TZSc=";
+      };
+
+      # Game-agnostic sounds and materials (homedecor) — mt-mods, 2026-09-07
+      xcompat = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/bee528c1a8.zip";
+        hash = "sha256-DcNTeTiD2mK6H1jgglNxOBK6wxBuSGObbv6TKhqSltU=";
+      };
+
+      # 256-colour dyes and airbrush (homedecor) — mt-mods, 2026-08-23
+      unifieddyes = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/33e8a6eb0c.zip";
+        hash = "sha256-z4ul6gXm7cskoMwG/yErYkxWrNgvRQWEnnttBoDrmXk=";
+      };
+
+      # Wire, plastic, chains, steel bars (homedecor) — mt-mods, 2026-09-17
+      basic_materials = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/e8828a3290.zip";
+        hash = "sha256-ABZeTp2fFtIhpvKvdacA+veBpQsV+vu6U8y/rSiBTPk=";
       };
     };
   };
