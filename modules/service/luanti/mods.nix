@@ -85,9 +85,18 @@
       };
 
       # Altar, bell, candles, pews, stained glass — SFENCE, 2.0.4
-      church = pkgs.fetchzip {
-        url = "https://cdn.content.luanti.org/uploads/258dd9730b.zip";
-        hash = "sha256-gEbKeL92fJ/gbacGdgvd2QsDj6LRHu8C3ZNOiK1g/1U=";
+      # Wood cross: Minetest Game pine texture, absent from Mineclonia (client
+      # "Could not load image"); oak planks instead.
+      church = pkgs.applyPatches {
+        name = "church";
+        src = pkgs.fetchzip {
+          url = "https://cdn.content.luanti.org/uploads/258dd9730b.zip";
+          hash = "sha256-gEbKeL92fJ/gbacGdgvd2QsDj6LRHu8C3ZNOiK1g/1U=";
+        };
+        postPatch = ''
+          substituteInPlace church_cross/init.lua \
+            --replace-fail "'default_pine_wood.png" "'default_wood.png"
+        '';
       };
 
       #----------------------------------------------------------------------
