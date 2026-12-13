@@ -195,13 +195,13 @@ _resolve host target:
 # Deliberately not `ping`: a gateway drops ICMP everywhere but on its LAN
 # bridge (cf. `modules/service/dnsmasq.nix`), so a box reached from another
 # zone never answers a ping while its ssh port is wide open.
-_wait-ssh target state='up' timeout='600':
+_wait-ssh target state='up' timeout='600' port='22':
 	#!/usr/bin/env bash
 	set -euo pipefail
 	deadline=$(( $(date +%s) + {{timeout}} ))
-	printf 'Waiting for {{target}} to be {{state}}'
+	printf 'Waiting for {{target}}:{{port}} to be {{state}}'
 	while : ;do
-		if timeout 2 bash -c ': < /dev/tcp/{{target}}/22' 2>/dev/null ;then
+		if timeout 2 bash -c ': < /dev/tcp/{{target}}/{{port}}' 2>/dev/null ;then
 			current=up
 		else
 			current=down

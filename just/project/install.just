@@ -259,7 +259,7 @@ _probe target user='nix':
 # paired machine, `ssh-copy-id`); else the code `PPPPPP-FFFF` of the machine's
 # screen, on /dev/tty. `FFFF` must match the scanned key before `PPPPPP` goes,
 # to that key only.
-_pair target user='nixos':
+_pair target user='nixos' port='22':
 	#!/usr/bin/env bash
 	set -euo pipefail
 	dest="{{user}}@{{target}}"
@@ -269,7 +269,7 @@ _pair target user='nixos':
 
 	# No secret sent: the scan only names the key every ssh below is held to.
 	# sshd drops a source after a few refused logins (`PerSourcePenalties`).
-	scan=$(ssh-keyscan -T 10 -t ed25519 "{{target}}" 2>/dev/null || true)
+	scan=$(ssh-keyscan -p {{port}} -T 10 -t ed25519 "{{target}}" 2>/dev/null || true)
 	key=$(awk '/^[^#]/ { print $2, $3; exit }' <<<"$scan")
 	[ -n "$key" ] || just _fail "No ed25519 host key read from {{target}}: machine down, wrong address, or its sshd shutting this host out after refused logins (wait a minute)."
 
@@ -415,10 +415,11 @@ push-key host target='auto':
 # so it fires only once, after the sudo re-exec. Environment, from `darkone
 # add gateway`: `DNF_INSTALL_CONFIRMED=1` skips it (asked on its recap),
 # `DNF_PAIR_HOSTKEY` is the host key the machine was paired and probed with.
+# `port`: forwarded ssh port of the installer (box NAT), 22 otherwise.
 #
 # New host: format with nixos-everywhere + disko
 [group('install')]
-install host user='nix' ip='auto' do='install':
+install host user='nix' ip='auto' do='install' port='22':
 	#!/usr/bin/env bash
 	set -euo pipefail
 	[ "${USER:-}" != "nix" ] || just _fail "Run install as the owner of the project, not as nix."
@@ -493,11 +494,15 @@ install host user='nix' ip='auto' do='install':
 
 	TARGET_HOST=$(just _resolve "{{host}}" "{{ip}}")
 
+	# Every ssh below runs as nix (nixos-anywhere included): its ssh config
+	# carries a forwarded port, no `-p` to thread through each step.
+	[ "{{port}}" = 22 ] || just roaming "{{host}}" "$TARGET_HOST" "{{port}}"
+
 	# Installer image: first ssh of the run, the pairing code if the deploy key
 	# is not in yet. Its host key is pinned below for whatever carries a secret.
 	hostkey=""
 	if [ "{{user}}" = "nixos" ] ;then
-		hostkey=$(just _pair "$TARGET_HOST" "{{user}}")
+		hostkey=$(just _pair "$TARGET_HOST" "{{user}}" "{{port}}")
 	fi
 
 	# Another key than the one the caller paired and probed: another machine
@@ -605,7 +610,7 @@ install host user='nix' ip='auto' do='install':
 
 			# The key `_pair` held the installer to, never a second, blind scan.
 			pub=$hostkey
-			[ -n "$pub" ] || pub=$( { ssh-keyscan -T 10 -t ed25519 "$TARGET_HOST" 2>/dev/null || true ; } | awk '/^[^#]/ {print $2, $3; exit}')
+			[ -n "$pub" ] || pub=$( { ssh-keyscan -p {{port}} -T 10 -t ed25519 "$TARGET_HOST" 2>/dev/null || true ; } | awk '/^[^#]/ {print $2, $3; exit}')
 			[ -n "$pub" ] || just _fail "Cannot read the host key of the installer ($TARGET_HOST)."
 			just _space-seal "{{host}}" "$pub"
 		fi
@@ -1126,9 +1131,11 @@ host-info host target='auto':
 # guess. Requires the local gateway to be up to date (`just apply <gateway>`)
 # when the host has just been declared in etc/config.yaml.
 #
+# `port`: ssh port forwarded to the machine (box NAT, source port not 22).
+#
 # New host: full installation (install, configure, apply)
 [group('install')]
-full-install host user='nixos' ip='auto':
+full-install host user='nixos' ip='auto' port='22':
 	#!/usr/bin/env bash
 	set -euo pipefail
 
@@ -1146,14 +1153,14 @@ full-install host user='nixos' ip='auto':
 		just _warn "{{host}} will answer SSH only on its LAN ($rewire) once installed, not on this network."
 		just _warn "After its reboot, plug THIS machine into a LAN port of {{host}}: get the cable ready now."
 	fi
-	just install {{host}} {{user}} "$target"
+	just install {{host}} {{user}} "$target" install "{{port}}"
 	just _log "Waiting for reboot..."
 
 	# nixos-anywhere returns while the installer still answers on ssh: watch the
 	# machine go down before waiting for it to come back, or `configure` would
 	# talk to a system about to vanish. Non-fatal — a fast reboot can be over
 	# before the first poll.
-	just _wait-ssh "$target" down 180 || true
+	just _wait-ssh "$target" down 180 "{{port}}" || true
 
 	# An encrypted host comes back into its initrd, not into its system: it now
 	# listens on 2222 from the very first boot (the install staged the initrd
@@ -1164,7 +1171,7 @@ full-install host user='nixos' ip='auto':
 	# on the same address. Take whichever one actually answers and carry it
 	# through the rest of the chain.
 	if [ -z "$rewire" ] ;then
-		answer=$(just _wait-any "{{host}}" "$target" 22)
+		answer=$(just _wait-any "{{host}}" "$target" "{{port}}")
 	else
 
 		# Unlocked from the box side above: an initrd has no firewall. Port 22
@@ -1176,7 +1183,7 @@ full-install host user='nixos' ip='auto':
 	fi
 	read -r target port <<<"$answer"
 	just _log "{{host}} is back at $target." "INSTALL"
-	just configure {{host}} "$target"
+	just configure {{host}} "$target" "$port"
 	just _log "Committing what configure changed..." "GIT"
 
 	# A commit of its own: HEAD is one of `install`'s, or somebody else's work
@@ -1201,12 +1208,12 @@ full-install host user='nixos' ip='auto':
 	# waiting for a passphrase nobody is there to type — the whole point of a
 	# remote install lost on the very last step. No-op on a clear host, and on
 	# an encrypted one that came back on 22 on its own.
-	just _wait-ssh "$target" down 180 || true
+	just _wait-ssh "$target" down 180 "$port" || true
 	just unlock "{{host}}" "$target"
 
 	# A clear host is still booting here: a gateway gives the DNS of what runs
 	# next (`apply-local` of `darkone add gateway`) only once it is back.
-	just _wait-ssh "$target" up 600
+	just _wait-ssh "$target" up 600 "$port"
 
 	# The redirection was only meant to survive the install: from here the host
 	# answers under its own name, at home or wherever it is next plugged in.

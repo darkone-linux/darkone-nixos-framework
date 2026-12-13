@@ -51,22 +51,11 @@ bootstrap-keys root='/' login='' hash='':
 #
 # New host: ssh cp id, extr. hw, push infra key, tailnet enroll, clean, info
 [group('configure')]
-configure host ip='auto':
+configure host ip='auto' port='22':
 	#!/usr/bin/env bash
 	set -euo pipefail
 	just _check_infra_admin
 	t=$(just _resolve "{{host}}" "{{ip}}")
-	just copy-id "{{host}}" "$t"
-	just copy-hw "{{host}}" "$t"
-	just push-key "{{host}}" "$t"
-
-	# LUKS provisioning is a no-op on unencrypted hosts and idempotent on
-	# encrypted ones (secrets/manifest/initrd key created only when missing).
-	just luks "{{host}}" '' "$t"
-
-	# No-op without Tailscale or once enrolled. An unreachable HCS must not
-	# abort an install: warn, the recipe re-runs alone.
-	just tailnet-enroll "{{host}}" "$t" || just _warn "Tailnet enrollment failed, re-run: just tailnet-enroll {{host}}"
 
 	# Only a genuinely away address deserves a redirection. `full-install`
 	# always hands over an IP — whatever `_wait-any` found — so testing against
@@ -79,9 +68,22 @@ configure host ip='auto':
 	    matches = builtins.filter (h: h.hostname == "{{host}}") hosts;
 	  in if matches == [ ] then "" else (builtins.head matches).ip or ""
 	' 2>/dev/null || echo "")
-	if [ "$t" != "{{host}}" ] && [ "$t" != "$home" ] ;then
-		just roaming "{{host}}" "$t"
+
+	# Before the first ssh: a forwarded `port` lives in the stanza.
+	if [ "{{port}}" != 22 ] || { [ "$t" != "{{host}}" ] && [ "$t" != "$home" ] ; } ;then
+		just roaming "{{host}}" "$t" "{{port}}"
 	fi
+	just copy-id "{{host}}" "$t"
+	just copy-hw "{{host}}" "$t"
+	just push-key "{{host}}" "$t"
+
+	# LUKS provisioning is a no-op on unencrypted hosts and idempotent on
+	# encrypted ones (secrets/manifest/initrd key created only when missing).
+	just luks "{{host}}" '' "$t"
+
+	# No-op without Tailscale or once enrolled. An unreachable HCS must not
+	# abort an install: warn, the recipe re-runs alone.
+	just tailnet-enroll "{{host}}" "$t" || just _warn "Tailnet enrollment failed, re-run: just tailnet-enroll {{host}}"
 
 	# `full-install` commits and applies right after: no reminder there.
 	if [ -z "${DNF_FULL_INSTALL:-}" ] ;then
