@@ -250,6 +250,12 @@
         hash = "sha256-61dYQ3QqwnljGre5XivVozBCeaOd2UZOBeVbAGk8zF0=";
       };
 
+      # /warp to admin-set places, warpstones (`warp_user` priv) — sofar, 2021-02-17
+      warps = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/e2822de1b7.zip";
+        hash = "sha256-KO4BA3bjuVIQaD1djp8hLW0l0mDWOU4Nd4Jk6NL95s8=";
+      };
+
       #----------------------------------------------------------------------
       # Administration
       #----------------------------------------------------------------------

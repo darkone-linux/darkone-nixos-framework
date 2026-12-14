@@ -25,8 +25,8 @@
 # :::tip[Creative, damage, server settings]
 # Plain `services.minetest-server.config` keys, read at every start. Defaults:
 # `creative_mode = true`, `enable_damage = false`, `default_privs =
-# "interact, shout, fast, home, tp"`. Also: `name` (admin player), `motd`.
-# `default_privs` covers new accounts only: `/privman` grants older ones.
+# "interact, shout, fast, home, tp, warp_user"`. Also: `name` (admin player),
+# `motd`. `default_privs` covers new accounts only: `/privman` grants older ones.
 # :::
 #
 # :::tip[Shared world]
@@ -113,7 +113,7 @@ in
           mcl_difficulty = lib.mkDefault "peaceful";
           creative_mode = lib.mkDefault true;
           enable_damage = lib.mkDefault false;
-          default_privs = lib.mkDefault "interact, shout, fast, home, tp"; # New accounts only; `fly` left out
+          default_privs = lib.mkDefault "interact, shout, fast, home, tp, warp_user"; # New accounts only; `fly` left out
 
           # Shared world: players protect their own land, fire and TNT spare
           # builds, `/rollback` undoes one player's changes.
