@@ -134,9 +134,19 @@
       };
 
       # Shows the name of the block or creature in sight — cjgray24, 1.1.1
-      eye_spy = pkgs.fetchzip {
-        url = "https://cdn.content.luanti.org/uploads/57e7056c47.zip";
-        hash = "sha256-A6wRPBFhYixfUqZaaSkB66o0IG5bVxOfdlqPQL4a0TI=";
+      # Icon: cut at the first `^` keeps the `(` of a grouped texture, e.g.
+      # `((default_acacia_wood.png` (client "unbalanced parentheses"); dropped.
+      eye_spy = pkgs.applyPatches {
+        name = "eye_spy";
+        src = pkgs.fetchzip {
+          url = "https://cdn.content.luanti.org/uploads/57e7056c47.zip";
+          hash = "sha256-A6wRPBFhYixfUqZaaSkB66o0IG5bVxOfdlqPQL4a0TI=";
+        };
+        postPatch = ''
+          substituteInPlace functions.lua --replace-fail \
+            'return tex:sub(1, pos - 1)' \
+            'return (tex:sub(1, pos - 1):gsub("^%(+", ""))'
+        '';
       };
 
       # Ambient sounds by biome — n0RE5, v1.2.1
