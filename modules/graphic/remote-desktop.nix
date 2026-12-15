@@ -656,6 +656,18 @@ in
       pkgs.freerdp
     ];
 
+    # gdm 51.2 (CVE-2026-132858) guards `CreateRemoteDisplay` with polkit; the
+    # grant ships with gnome-remote-desktop 51.1 (upstream 01d6d76), nixpkgs
+    # has 51.0: `login` is cancelled. Same rule, verbatim, until then.
+    security.polkit.extraConfig = lib.mkIf (lib.versionOlder pkgs.gnome-remote-desktop.version "51.1") ''
+      polkit.addRule(function(action, subject) {
+        if (action.id === "org.gnome.displaymanager.displayfactory.manage-user-displays" &&
+            subject.user === "gnome-remote-desktop" &&
+            subject.system_unit === "gnome-remote-desktop.service")
+          return polkit.Result.YES;
+      });
+    '';
+
     assertions = [
       {
         assertion = config.darkone.graphic.gnome.enable;

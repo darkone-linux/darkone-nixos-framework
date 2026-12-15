@@ -94,6 +94,14 @@
     since = "2026-11-13";
   };
 
+  grd-create-remote-display-polkit = {
+    kind = "inline";
+    files = [ "modules/graphic/remote-desktop.nix" ];
+    reason = "gdm 51.2 polkit-guards `CreateRemoteDisplay` (CVE-2026-132858), grd 51.0 lacks the grant: `just rd <host> login` is cancelled";
+    dropWhen = "nixpkgs ships gnome-remote-desktop >= 51.1 (rule self-disables): drop the `security.polkit.extraConfig` block";
+    since = "2026-12-15";
+  };
+
   outline-oidc-issuer = {
     kind = "inline";
     files = [ "modules/service/outline.nix" ];
