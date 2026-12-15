@@ -7,7 +7,8 @@
 # :::
 #
 # :::tip[Live players]
-# The `mapserver` mod posts positions, time and lag every 2 s. A player with
+# The `mapserver` mod posts positions, time and lag every 5 s
+# (`services.minetest-server.config."mapserver.send_interval"`). A player with
 # the `mapserver_hide_player` privilege stays off the map.
 # :::
 #
@@ -95,6 +96,7 @@ in
       services.minetest-server.config = {
         "secure.http_mods" = lib.mkDefault "mapserver";
         "mapserver.url" = "http://127.0.0.1:${toString port}";
+        "mapserver.send_interval" = lib.mkDefault 5;
       };
 
       # The mod reads the key at load: mapserver writes it (`-createconfig`,
