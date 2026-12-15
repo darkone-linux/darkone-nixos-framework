@@ -94,7 +94,6 @@ in
 
       # Key not set here: the mod falls back on `world/mapserver.json`.
       services.minetest-server.config = {
-        "secure.http_mods" = lib.mkDefault "mapserver";
         "mapserver.url" = "http://127.0.0.1:${toString port}";
         "mapserver.send_interval" = lib.mkDefault 5;
       };

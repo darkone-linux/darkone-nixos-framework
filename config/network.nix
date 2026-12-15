@@ -194,6 +194,10 @@
     # modules/service/luanti-map.nix
     luantiMap = 30201;
 
+    # Claude connector to the Luanti world (MCP HTTP, reverse-proxy target).
+    # modules/service/luanti-mcp.nix
+    luantiMcp = 30202;
+
     # Coturn UDP media relay, one port per allocation. Bounds of a range, not
     # two listeners: everything between them is bound on demand.
     #

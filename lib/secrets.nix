@@ -253,6 +253,12 @@ rec {
       gen = "b64";
     }
 
+    # Bearer token Claude Code sends to luanti-mcp: read back with `just sops`.
+    {
+      pattern = "luanti-mcp-token";
+      gen = "hex32";
+    }
+
     # AdGuard stores a bcrypt hash and nothing else, but the admin still has to
     # log in: `bcrypt` also writes the clear password under the companion key
     # `adguardhome-admin-password`, never materialised on a host.

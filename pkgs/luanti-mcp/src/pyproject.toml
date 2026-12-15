@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "luanti-mcp"
+version = "0.1.0"
+description = "MCP server driving a Luanti world through the claude_bridge mod"
+requires-python = ">=3.12"
+dependencies = ["mcp", "numpy", "pillow", "uvicorn"]
+
+[project.scripts]
+luanti-mcp = "luanti_mcp.server:main"
+
+[tool.setuptools]
+packages = ["luanti_mcp"]
+
+[tool.setuptools.package-data]
+luanti_mcp = ["guide.txt"]

@@ -75,6 +75,11 @@ let
 
   # Built even without mods: a former link then loads nothing.
   worldmods = pkgs.linkFarm "luanti-worldmods" cfg.mods;
+
+  # Mods allowed to reach HTTP, one per companion service of this host.
+  httpMods =
+    lib.optional config.darkone.service.luanti-map.enable "mapserver"
+    ++ lib.optional config.darkone.service.luanti-mcp.enable "claude_bridge";
 in
 {
   options = {
@@ -125,6 +130,7 @@ in
           enable_rollback_recording = lib.mkDefault true;
           mcl_signs_editable = lib.mkDefault true;
           mcl_playersSleepingPercentage = lib.mkDefault 50;
+          "secure.http_mods" = lib.mkIf (httpMods != [ ]) (lib.mkDefault (lib.concatStringsSep "," httpMods));
         };
       };
 

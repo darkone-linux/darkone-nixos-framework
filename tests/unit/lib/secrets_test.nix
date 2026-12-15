@@ -147,6 +147,11 @@ in
     expected = "b64";
   };
 
+  testClassifyLuantiMcpTokenIsGenerated = {
+    expr = classifySecret "luanti-mcp-token";
+    expected = "hex32";
+  };
+
   testClassifyLuksIsExternal = {
     expr = classifySecret "luks/gw-ag/passphrase";
     expected = "external";

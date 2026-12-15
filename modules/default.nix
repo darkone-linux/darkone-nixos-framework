@@ -67,6 +67,7 @@
     ./service/jitsi-meet.nix
     ./service/loki.nix
     ./service/luanti-map.nix
+    ./service/luanti-mcp.nix
     ./service/luanti.nix
     ./service/luanti/mods.nix
     ./service/matrix-admin.nix

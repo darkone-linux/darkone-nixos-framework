@@ -60,6 +60,13 @@
     require = [ "luanti" ];
     activation.profiles.minimal.triggers.keys.luanti-map = [ "enable" ];
   };
+
+  # Claude connector (MCP) to the `luanti` world, behind the gateway.
+  luanti-mcp = {
+    uniquePerZone = true;
+    require = [ "luanti" ];
+    activation.profiles.minimal.triggers.keys.luanti-mcp = [ "enable" ];
+  };
   nfs = {
     reverseProxy = false;
   };

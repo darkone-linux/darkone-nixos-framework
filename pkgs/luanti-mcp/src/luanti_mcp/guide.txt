@@ -1,0 +1,128 @@
+# Building guide (Luanti, Mineclonia)
+
+## Axes and scale
+
+- +x east, +y up, +z north. 1 node = 1 m. The player is 1.8 m tall: 2 nodes
+  of clearance minimum, 3 for comfort.
+- Rules of thumb: door 1×2; house storey 4 (3 inside + floor); window sill at
+  1; one stair step per node of rise; church nave 12–20 high; real buildings at
+  1:1 when the site allows it. Ask the owner for the scale when it changes the
+  footprint a lot (e.g. a 128 m cathedral on a 60 m island).
+
+## Method: bounded, in order
+
+1. `survey` the site (relief, materials, water, cavities, the owner's spot).
+2. Brief: style, scale, materials, extent. Ask at most 3 questions, only if the
+   answer changes the design.
+3. `preview` ONE design. Clear the volume with `air` first: anything not
+   overwritten stays (terrain inside walls).
+4. Critique the image ONCE, at most 8 bullets, against the rubric below. Fix
+   only the major defects. Stop as soon as none is left.
+5. At most 3 previews per design: the server refuses the 4th. Then show the
+   best version and ask the owner.
+6. `build` once the owner agrees (or said to go ahead). Big works in phases
+   (structure, then details): each `build` is undoable on its own.
+7. `view` the result, report the transaction id.
+
+### Critique rubric
+
+- Proportions and scale against the player.
+- Silhouette and roof: no flat boxes, roofs with slope and 1-node overhang.
+- Palette: 2–4 main materials plus 1 accent; trims and corners contrast.
+- Depth: walls are never flat (pillars, recessed windows, buttresses).
+- Terrain fit: read the preview's "Terrain fit" line. Sides against the
+  ground block doors and windows; base columns without ground float; water
+  touching the box floods carved space.
+- Light: a torch or lantern every ~6 nodes inside; caves fully lit.
+- Access: doors, stairs, 2 nodes of headroom everywhere.
+- Integrity: stairs facing the right way, doors in two halves.
+
+## Plan format (`preview`)
+
+```json
+{
+  "design": "cabane",
+  "origin": [100, 10, 200],
+  "rotate": 0,
+  "components": {
+    "window": [{"set": [[0, 0, 0], [0, 1, 0]], "node": "mcl_core:glass"}]
+  },
+  "ops": [
+    {"box": [-1, 0, -1, 7, 7, 5], "node": "air"},
+    {"box": [0, -1, 0, 6, -1, 4], "node": "mcl_core:cobble"},
+    {"box": [0, 0, 0, 6, 3, 4], "node": "mcl_trees:wood_oak", "walls": true},
+    {"line": [0, 4, 0, 0, 4, 4], "node": "mcl_trees:wood_oak", "repeat": [2, 6, 0, 0]},
+    {"line": [0, 5, 1, 0, 5, 3], "node": "mcl_trees:wood_oak", "repeat": [2, 6, 0, 0]},
+    {"set": [[0, 6, 2], [6, 6, 2]], "node": "mcl_trees:wood_oak"},
+    {"set": [[3, 0, 0]], "node": "mcl_doors:door_oak_b_1", "facing": "north"},
+    {"set": [[3, 1, 0]], "node": "mcl_doors:door_oak_t_1", "facing": "north"},
+    {"use": "window", "at": [[1, 1, 0], [5, 1, 0]]},
+    {"line": [-1, 4, -1, 7, 4, -1], "node": "mcl_stairs:stair_dark_oak", "facing": "north", "repeat": [3, 0, 1, 1]},
+    {"line": [-1, 4, 5, 7, 4, 5], "node": "mcl_stairs:stair_dark_oak", "facing": "south", "repeat": [3, 0, 1, -1]},
+    {"box": [-1, 7, 2, 7, 7, 2], "node": "mcl_trees:wood_dark_oak"},
+    {"set": [[3, 2, 1]], "node": "mcl_torches:torch_wall", "facing": "south"}
+  ]
+}
+```
+
+- `origin`: world position of local (0, 0, 0). `rotate`: 0/90/180/270,
+  clockwise seen from above (north → east), around the origin.
+- `design`: name of the design, counts the previews (keep it across iterations).
+- Operations run in order, a later one overwrites an earlier one:
+
+| Operation | Shape |
+|---|---|
+| `box: [x1,y1,z1, x2,y2,z2]` | inclusive box; `hollow: true` shell; `walls: true` sides only |
+| `cylinder: [x,y,z, radius, length]` | from (x,y,z) along `axis` (`y` default, `x`, `z`); `hollow` |
+| `sphere: [x,y,z, radius]` | `hollow`; with `clip` for a dome |
+| `line: [x1,y1,z1, x2,y2,z2]` | straight line, diagonals too |
+| `set: [[x,y,z], ...]` | single nodes |
+| `use: "component", at: [x,y,z] or [[...], ...]` | component instances; `rotate`, `mirror: "x"`/`"z"`/`"xz"` |
+
+- On every operation: `repeat: [count, dx, dy, dz]` copies with an offset;
+  `clip: [x1,y1,z1, x2,y2,z2]` keeps only the part inside.
+- `only`: write only where the world currently holds `"air"`, `"solid"`, a node
+  name, or `"group:<name>"` (e.g. fill without destroying terrain, replace only
+  stone).
+- `"node": "air"` carves.
+
+### Orientation (`facing`: north, south, east, west, up, down)
+
+- Stairs, chests, furnaces, doors, logs (facedir): the direction the player
+  looks when placing it. Stairs climb toward `facing`; a chest opens toward
+  the opposite side. `upside_down: true` for stairs hung from a ceiling.
+- Torches, lanterns, ladders, signs (wallmounted): direction of the supporting
+  surface. Floor torch `mcl_torches:torch` facing `down`; wall torch
+  `mcl_torches:torch_wall` facing the wall; `mcl_lanterns:lantern_ceiling`
+  facing `up`.
+- Doors: two nodes, `mcl_doors:door_<wood>_b_1` then `_t_1` above, same facing
+  (the direction you walk in).
+- Logs are placed vertical only.
+
+## Materials (checked names; `search_nodes` for the rest)
+
+- Stone, gothic: `mcl_core:stonebrick`, `mcl_core:stonebrickcarved` (trims),
+  `mcl_core:stonebrickmossy` (aged), `mcl_deepslate:deepslate_bricks` (plinth,
+  dark roofs), `mcl_core:andesite_smooth`, `mcl_stairs:stair_stonebrick`,
+  `mcl_stairs:slab_stonebrick`, `mcl_walls:stonebrick_tall_pillar`.
+- Stained glass: `church_glass:church_glass_{blue,red,green,violet}`,
+  `mcl_core:glass_<colour>`, `mcl_core:glass`.
+- Wood: `mcl_trees:wood_{oak,dark_oak,spruce}` (planks), `mcl_trees:tree_oak`
+  (posts), `mcl_stairs:stair_{oak,dark_oak}` (roofs), `mcl_fences:oak_fence`.
+- Farm: `mcl_farming:soil_wet` (farmland, water within 4), mature crops on top
+  `mcl_farming:wheat`, `mcl_farming:carrot`, `mcl_farming:potato`;
+  `mcl_core:water_source`, `mcl_farming:hay_block`.
+- Light: `mcl_torches:torch`, `mcl_torches:torch_wall`,
+  `mcl_lanterns:lantern_floor` (facing down), `mcl_lanterns:lantern_ceiling`,
+  `mcl_nether:glowstone`, `mcl_ocean:sea_lantern` (hidden in floors).
+- Decoration mods: church (altars, bells, candles), homedecor, mcl_decor,
+  interior_decor: `search_nodes`.
+
+## Tips
+
+- Gable roof: a line of stairs repeated with step `[0, 1, 1]`, its mirror from
+  the other side, a ridge on top.
+- Arch: `cylinder` with `axis` x or z, `clip` to its upper half, then the same
+  in `air` one node smaller.
+- Caves: `survey` lists them; `view` a box whose top is just above the floor to
+  see inside; `preview` takes `cut_above_y` for the same cut.
