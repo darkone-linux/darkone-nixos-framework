@@ -99,3 +99,10 @@ def test_guide_example_compiles():
     example = json.loads(re.search(r"```json\n(.*?)```", guide, re.S).group(1))
     compiled = compile_plan(example)
     assert "mcl_doors:door_oak_b_1" in compiled.nodes()
+
+
+def test_top_view_one_node_wide():
+    from luanti_mcp import render
+
+    rgb, visible = np.array([[0, 0, 0], [90, 90, 90]], dtype=np.uint8), np.array([False, True])
+    assert render.top(np.ones((1, 2, 1), dtype=np.int32), rgb, visible)[:4] == b"\x89PNG"

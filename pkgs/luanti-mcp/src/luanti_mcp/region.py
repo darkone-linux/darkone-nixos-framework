@@ -180,13 +180,21 @@ def placement_issues(after: np.ndarray, palette: list[str], cells: np.ndarray, p
         name = palette[after[tuple(cell)]]
         n = info(name) or {}
         where = (cell + origin).tolist()
+        groups = n.get("groups") or {}
+
+        # Stairs, slabs, blocks hold by themselves (roof eaves, overhangs).
+        if groups.get("building_block"):
+            continue
+
+        # Wallmounted without `attached_node` (lrfurn sofas): rotation only,
+        # the furniture stands on the floor.
         if n.get("paramtype2") in ("wallmounted", "colorwallmounted"):
-            d = WALLMOUNTED_DIR.get(int(param2) & 7)
+            d = WALLMOUNTED_DIR.get(int(param2) & 7) if groups.get("attached_node") else (0, -1, 0)
             if d and not occupied(cell + d):
                 issues.append(f"{name} at {where} hangs on nothing: needs a block {DIRECTIONS[d]}")
             continue
         if not n.get("box"):
-            if (n.get("groups") or {}).get("attached_node") and not occupied(cell + (0, -1, 0)):
+            if groups.get("attached_node") and not occupied(cell + (0, -1, 0)):
                 issues.append(f"{name} at {where} needs a block below")
             continue
         e = turn_box(n["box"], int(param2) & 3 if n.get("paramtype2") in ROTATED else 0)

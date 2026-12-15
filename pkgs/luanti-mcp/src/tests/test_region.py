@@ -72,9 +72,11 @@ def test_placement_issues():
         "tub": {"paramtype2": "facedir", "box": [-0.5, -0.5, -0.5, 1.5, 0.3, 0.5]},
         "head": {"paramtype2": "facedir", "box": [-0.2, -0.4, -0.05, 0.2, 0.1, 0.5]},
         "pot": {"box": [-0.25, -0.5, -0.25, 0.25, 0.1, 0.25]},
-        "torch": {"paramtype2": "wallmounted"},
+        "torch": {"paramtype2": "wallmounted", "groups": {"attached_node": 1}},
+        "sofa": {"paramtype2": "colorwallmounted"},  # lrfurn: rotation only
+        "stair": {"paramtype2": "facedir", "box": [-0.5, -0.5, -0.5, 0.5, 0.5, 0.5], "groups": {"building_block": 1}},
     }.get
-    palette = ["air", "stone", "tub", "head", "pot", "torch"]
+    palette = ["air", "stone", "tub", "head", "pot", "torch", "sofa", "stair"]
     after = np.zeros((6, 6, 6), dtype=np.int32)
     after[:, 0, :] = 1  # floor
     after[1, 1, 1], after[2, 1, 1] = 2, 4  # tub facing north spills east, onto the pot
@@ -89,6 +91,10 @@ def test_placement_issues():
     assert "head at [3, 3, 3] has no support: needs a block north" in text
     assert "pot at [4, 4, 4] has no support: needs a block down" in text
     assert "torch at [5, 3, 0] hangs on nothing: needs a block east" in text
+
+    # Sofa on the floor, whatever its wallmounted param2 (2: east); stair eave in the air.
+    after[0, 1, 5], after[0, 4, 5] = 6, 7
+    assert region.placement_issues(after, palette, np.array([[0, 1, 5], [0, 4, 5]]), np.array([2, 0]), info, np.zeros(3, dtype=int))[1] == 0
 
     after[3, 3, 4] = 1  # the wall behind the shower head
     assert region.placement_issues(after, palette, cells[2:3], np.array([0]), info, np.zeros(3, dtype=int))[1] == 0

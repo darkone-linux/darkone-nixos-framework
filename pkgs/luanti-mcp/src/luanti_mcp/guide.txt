@@ -46,7 +46,10 @@ Each pass:
 2. Brief: style, scale, materials, extent. Ask at most 3 questions, only if the
    answer changes the design.
 3. `preview` ONE design. Clear the volume with `air` first: anything not
-   overwritten stays (terrain inside walls).
+   overwritten stays (terrain inside walls). Walls that must be closed
+   (cellars, foundations, buried rooms) are written unconditionally, never
+   with `only: "air"`: grass, flowers and leaves are not air and leave holes.
+   Check them after the build with `view` and `foliage: true`.
 4. Critique the image ONCE, at most 8 bullets, against the rubric below. Fix
    only the major defects. Stop as soon as none is left.
 5. Previews per design are capped (the server says how many are left). At the
@@ -60,6 +63,8 @@ Each pass:
 - Silhouette and roof: no flat boxes, roofs with slope and 1-node overhang.
 - Palette: 2–4 main materials plus 1 accent; trims and corners contrast.
 - Depth: walls are never flat (pillars, recessed windows, buttresses).
+- Facades: windows symmetric about the door axis, upper openings over the
+  lower ones; openings onto a balcony are French doors.
 - Terrain fit: read the preview's "Terrain fit" line. Sides against the
   ground block doors and windows; base columns without ground float; water
   touching the box floods carved space.
@@ -122,6 +127,16 @@ Each pass:
 - Stairs, chests, furnaces, doors, logs (facedir): the direction the player
   looks when placing it. Stairs climb toward `facing`; a chest opens toward
   the opposite side. `upside_down: true` for stairs hung from a ceiling.
+- Furniture faces the player who placed it: its front (seat, drawers,
+  screen) points opposite to `facing`. To turn a seat toward its table,
+  `facing` = the direction from the table to the seat.
+- Checked in game, mod by mod:
+  - `mcl_decor` chairs: facing east = seat faces west;
+  - `lrfurn` (colorwallmounted, used for rotation only): longsofa facing
+    north = seat faces south, covers 3 nodes from its origin eastward;
+    armchair turned 90°: facing south = seat faces east;
+  - `homedecor` bathtubs (2 nodes) extend to the right of `facing`
+    (clockwise): facing north = extends east.
 - Torches, lanterns, ladders, signs (wallmounted): direction of the supporting
   surface. Floor torch `mcl_torches:torch` facing `down`; wall torch
   `mcl_torches:torch_wall` facing the wall; `mcl_lanterns:lantern_ceiling`
@@ -151,6 +166,9 @@ Each pass:
 
 ## Fit-out: furnish like a real home
 
+- Read the room before furnishing: `view` it (iso, then `top` at floor
+  level) and list windows, glass walls and floors, doors and passages,
+  existing lights, wall materials. Furnish around them; change nothing else.
 - Each room for its use, with what such a room really holds:
   - entrance: rug, coat rack or chest, light;
   - living room: seats facing a focus (fireplace, table), rug, shelves,
@@ -163,12 +181,27 @@ Each pass:
   - workshop, farm: crafting table, furnace, chests, barrels, tools.
 - Density: something along every wall run of 3 nodes or more; small objects
   on tables, shelves and sills, never inside other furniture.
-- Circulation: a free path one node wide to every door and bed side.
+- Layout, as an interior designer would:
+  - seats turned toward their focus (table, fireplace, view), 1 free node in
+    front of each for the legs; dining chairs face the table, never a wall;
+  - sofa, rug and coffee table centred on one axis;
+  - passages to the next rooms 2 nodes wide; a free path to every door and
+    bed side;
+  - bookshelves, wardrobes and tall furniture against a plain, clear wall,
+    never in front of windows;
+  - glass walls and floors (views) stay clear: no rug or furniture on them;
+  - lights: none added where the room is already lit;
+  - plants on the floor or in corners, never on a seat; every flower pot
+    holds a plant;
+  - colours: furniture contrasts with its neighbours and the floor; wall
+    decoration matches the wall's style.
 - Wall items (shower head, towel rail, mirror, painting, wall lamp):
   `facing` points toward the wall that carries them. Ceiling items: a block
   right above. Floor items: a block right below.
 - Large furniture (bathtubs, desks, some beds and sofas) covers the next node
   too: keep it free. The preview's "Placement" line names every conflict.
+- Fireplace: fire (campfire) at the foot of a hollow flue, air straight up
+  to the open top of the chimney, or the smoke fills the house.
 - Real names: `search_nodes` ("toilet", "kitchen cabinet", "sofa", "lamp").
   Mods: homedecor, mcl_decor, interior_decor. Beds: two nodes,
   `mcl_beds:bed_<colour>_bottom` then `_top` one node further in the

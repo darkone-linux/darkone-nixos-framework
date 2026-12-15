@@ -81,8 +81,9 @@ def top(idx: np.ndarray, rgb: np.ndarray, visible: np.ndarray, max_px: int = 768
     color[~vis.any(axis=1)] = (40, 40, 60)
 
     # Light from the north-west: slopes facing it brighter.
-    gx = np.gradient(height.astype(np.float32), axis=0)
-    gz = np.gradient(height.astype(np.float32), axis=1)
+    h = height.astype(np.float32)
+    gx = np.gradient(h, axis=0) if sx > 1 else np.zeros_like(h)  # gradient needs 2 cells
+    gz = np.gradient(h, axis=1) if sz > 1 else np.zeros_like(h)
     shade = np.clip(1.0 + 0.12 * (-gx + gz), 0.6, 1.3)
     color = np.clip(color * shade[..., None], 0, 255).astype(np.uint8)
 
