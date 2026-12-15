@@ -113,14 +113,15 @@ in
       };
 
       # Same user as the server: shares `world/claude/` (key, snapshots) with
-      # the mod. `::` also accepts the mod's IPv4 loopback.
+      # the mod. IPv4 wildcard: asyncio binds `::` with IPV6_V6ONLY, refusing
+      # the gateway's proxy and the mod's loopback.
       systemd.services.luanti-mcp = {
         description = "Claude connector to the Luanti world (MCP)";
         wantedBy = [ "multi-user.target" ];
         after = [ "minetest-server.service" ];
         environment = {
           LUANTI_WORLD = world;
-          LUANTI_MCP_HOST = "::";
+          LUANTI_MCP_HOST = "0.0.0.0";
           LUANTI_MCP_PORT = toString port;
           LUANTI_MCP_MAX_PREVIEWS = toString cfg.maxPreviews;
         };
