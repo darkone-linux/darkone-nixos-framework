@@ -147,3 +147,65 @@ def terrain_fit(solid: np.ndarray, written: np.ndarray, lo, hi) -> dict:
     inside = below >= 0
     supported = solid[xs[inside] + x0, below[inside], zs[inside] + z0]
     return {"sides": sides, "over": over, "floating": int((~supported).sum()), "columns": len(xs)}
+
+
+DIRECTIONS = {(1, 0, 0): "east", (-1, 0, 0): "west", (0, 1, 0): "up", (0, -1, 0): "down", (0, 0, 1): "north", (0, 0, -1): "south"}
+WALLMOUNTED_DIR = {0: (0, 1, 0), 1: (0, -1, 0), 2: (1, 0, 0), 3: (-1, 0, 0), 4: (0, 0, 1), 5: (0, 0, -1)}
+ROTATED = ("facedir", "colorfacedir", "4dir", "color4dir")
+
+
+def turn_box(box, quarters: int) -> np.ndarray:
+    """Box extents [x1,y1,z1, x2,y2,z2] turned clockwise seen from above (facedir 0..3)."""
+    lo, hi = np.array(box[:3], dtype=float), np.array(box[3:], dtype=float)
+    for _ in range(quarters % 4):
+        lo, hi = np.array([lo[2], lo[1], -hi[0]]), np.array([hi[2], hi[1], -lo[0]])
+    return np.concatenate([lo, hi])
+
+
+def placement_issues(after: np.ndarray, palette: list[str], cells: np.ndarray, p2: np.ndarray, info, origin, limit: int = 12):
+    """Plan nodes spilling into occupied neighbours, or hanging on nothing.
+
+    `after`: palette indices of the world box after the build; `cells`: indices
+    of the plan's nodes in it, `p2` their param2; `origin`: world position of
+    index (0, 0, 0). Geometry comes from the node boxes the mod exports.
+    """
+    shape = np.array(after.shape)
+    empty = np.array([n in ("air", "ignore") or bool((info(n) or {}).get("liquid")) for n in palette], dtype=bool)
+
+    def occupied(c) -> bool:
+        return bool((c >= 0).all() and (c < shape).all() and not empty[after[tuple(c)]])
+
+    issues = []
+    for cell, param2 in zip(cells, p2, strict=True):
+        name = palette[after[tuple(cell)]]
+        n = info(name) or {}
+        where = (cell + origin).tolist()
+        if n.get("paramtype2") in ("wallmounted", "colorwallmounted"):
+            d = WALLMOUNTED_DIR.get(int(param2) & 7)
+            if d and not occupied(cell + d):
+                issues.append(f"{name} at {where} hangs on nothing: needs a block {DIRECTIONS[d]}")
+            continue
+        if not n.get("box"):
+            if (n.get("groups") or {}).get("attached_node") and not occupied(cell + (0, -1, 0)):
+                issues.append(f"{name} at {where} needs a block below")
+            continue
+        e = turn_box(n["box"], int(param2) & 3 if n.get("paramtype2") in ROTATED else 0)
+
+        # Furniture longer than a node covers its neighbour: keep it free.
+        spans = [[k for k in (-1, 0, 1) if e[a + 3] > k - 0.45 and e[a] < k + 0.45] for a in range(3)]
+        for off in ((x, y, z) for x in spans[0] for y in spans[1] for z in spans[2]):
+            if off != (0, 0, 0) and occupied(cell + off):
+                other = palette[after[tuple(cell + off)]]
+                issues.append(f"{name} at {where} extends into {(cell + off + origin).tolist()}, taken by {other}")
+
+        # Support side from the shape: floor, ceiling, else the wall it touches.
+        if e[1] <= -0.45:
+            needs = [(0, -1, 0)]
+        elif e[4] >= 0.45:
+            needs = [(0, 1, 0)]
+        else:
+            needs = [d for d, a, s in (((1, 0, 0), 3, 1), ((-1, 0, 0), 0, -1), ((0, 0, 1), 5, 1), ((0, 0, -1), 2, -1)) if s * e[a] >= 0.45]
+        if needs and not any(occupied(cell + d) for d in needs):
+            sides = " or ".join(DIRECTIONS[d] for d in needs)
+            issues.append(f"{name} at {where} has no support: needs a block {sides}")
+    return issues[:limit], len(issues)

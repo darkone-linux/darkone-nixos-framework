@@ -9,7 +9,38 @@
   1:1 when the site allows it. Ask the owner for the scale when it changes the
   footprint a lot (e.g. a 128 m cathedral on a 60 m island).
 
+## Realism: start from the real thing
+
+Before any design, picture the real object as photographed, not as a toy:
+
+- Its real size at 1 node = 1 m, its silhouette, materials, how it is built
+  and used. Name the reference (Notre-Dame de Paris: 128 × 48 m, towers
+  69 m; a Pyrenean stone barn; a Roman bridge) and keep its proportions.
+- Real sizes: tree 6–25 (spruce up to 40); castle curtain wall 8–12 high, 2–3
+  thick; tower 4–6 across; lighthouse 20–40; windmill 12–15; lane 3–4 wide,
+  road 6–8; rowing boat 4, fishing boat 10–15.
+- Voxel builders' craft, at any scale:
+  - depth: walls in 2–3 layers (frames, beams, recesses, sills);
+  - texture: blend 2–3 similar nodes in irregular patches and gradients
+    (mossy or darker low, lighter high), never one node over a large face;
+  - sub-node detail with stairs, slabs, walls, fences, panes, trapdoors;
+  - nature is irregular: no symmetry, no straight or round outlines, varied
+    sizes (trees, rocks), paths and rivers following the ground.
+- Rubric question: would a photo of the real thing and this preview be
+  recognised as the same kind of object?
+
 ## Method: bounded, in order
+
+Two passes, each its own design name (e.g. `chalet`, then `chalet-interior`),
+its own previews and its own build, undoable separately:
+
+- Structure: terrain work, foundations, walls, floors, stairs and their
+  openings, roofs, doors and windows, exterior paths.
+- Fit-out: every room furnished for its use, lighting, decoration, small
+  objects; outside: garden, fences, plants. Never skip it: an empty
+  interior is unfinished.
+
+Each pass:
 
 1. `survey` the site (relief, materials, water, cavities, the owner's spot).
 2. Brief: style, scale, materials, extent. Ask at most 3 questions, only if the
@@ -18,15 +49,14 @@
    overwritten stays (terrain inside walls).
 4. Critique the image ONCE, at most 8 bullets, against the rubric below. Fix
    only the major defects. Stop as soon as none is left.
-5. At most 3 previews per design: the server refuses the 4th. Then show the
-   best version and ask the owner.
-6. `build` once the owner agrees (or said to go ahead). Big works in phases
-   (structure, then details): each `build` is undoable on its own.
-7. `view` the result, report the transaction id.
+5. Previews per design are capped (the server says how many are left). At the
+   cap, show the best version and ask the owner.
+6. `build` once the owner agrees (or said to go ahead).
+7. `view` the result (lower the box top to see inside), report the tx id.
 
 ### Critique rubric
 
-- Proportions and scale against the player.
+- Proportions and scale against the player and the real reference.
 - Silhouette and roof: no flat boxes, roofs with slope and 1-node overhang.
 - Palette: 2–4 main materials plus 1 accent; trims and corners contrast.
 - Depth: walls are never flat (pillars, recessed windows, buttresses).
@@ -35,7 +65,8 @@
   touching the box floods carved space.
 - Light: a torch or lantern every ~6 nodes inside; caves fully lit.
 - Access: doors, stairs, 2 nodes of headroom everywhere.
-- Integrity: stairs facing the right way, doors in two halves.
+- Integrity: stairs facing the right way, doors in two halves, and the
+  preview's "Placement" line empty.
 
 ## Plan format (`preview`)
 
@@ -117,6 +148,55 @@
   `mcl_nether:glowstone`, `mcl_ocean:sea_lantern` (hidden in floors).
 - Decoration mods: church (altars, bells, candles), homedecor, mcl_decor,
   interior_decor: `search_nodes`.
+
+## Fit-out: furnish like a real home
+
+- Each room for its use, with what such a room really holds:
+  - entrance: rug, coat rack or chest, light;
+  - living room: seats facing a focus (fireplace, table), rug, shelves,
+    plants, lamps;
+  - kitchen: a run of counters along a wall with sink, stove, fridge;
+    table and chairs; storage;
+  - bedroom: bed with a free side, nightstand and lamp, wardrobe or chest;
+  - bathroom: toilet, sink, shower or bathtub, towel rail and mirror on a
+    wall;
+  - workshop, farm: crafting table, furnace, chests, barrels, tools.
+- Density: something along every wall run of 3 nodes or more; small objects
+  on tables, shelves and sills, never inside other furniture.
+- Circulation: a free path one node wide to every door and bed side.
+- Wall items (shower head, towel rail, mirror, painting, wall lamp):
+  `facing` points toward the wall that carries them. Ceiling items: a block
+  right above. Floor items: a block right below.
+- Large furniture (bathtubs, desks, some beds and sofas) covers the next node
+  too: keep it free. The preview's "Placement" line names every conflict.
+- Real names: `search_nodes` ("toilet", "kitchen cabinet", "sofa", "lamp").
+  Mods: homedecor, mcl_decor, interior_decor. Beds: two nodes,
+  `mcl_beds:bed_<colour>_bottom` then `_top` one node further in the
+  `facing` direction, same `facing`.
+
+## Nature: copy real landscapes
+
+- Never model relief with stacked shapes: use `terrain`. Think of a real
+  model first (Pyrenees: sharp crests, grassy and wooded lower slopes, rock
+  above, snow on top) and set its parameters accordingly.
+- Proportions: a massif is about 5 times wider than high (slopes 25–40°).
+  A 60-high mountain needs ~300 nodes; on a small site lower the height. The
+  preview's "Relief" line flags needle-like relief.
+- `terrain: [x1, z1, x2, z2]` fills the footprint from `base` (default 0) up
+  to a fractal relief `height` high (negative: a basin carved down, `floor`
+  at its bottom, then fill water with `only: "air"`). Options:
+  - `ridges` 0..1 (0.6): 0 rounded hills, 0.8 alpine crests;
+  - `roughness` 0..1 (0.5): fine detail; `scale`: width of the main features;
+  - `seed`: another seed, another relief (keep it across previews);
+  - `edge`: `round` (irregular outline, foothills) or `none` (fills the
+    rectangle: plateau, whole island);
+  - `top`: `[[fraction of height, node], ...]` surface bands (grass below
+    0.55, stone, snow above 0.78); steep faces turn to `cliff` (= `core`);
+  - `soil`: `[node, depth]` under grass and dirt (`mcl_core:dirt`, 3);
+    `core`: `mcl_core:stone`; `down`: extra depth to reach lower ground;
+  - `cover`: `[[node, density], ...]` on soil tops: grass, flowers,
+    saplings (`mcl_trees:sapling_<wood>`: real trees grow from them).
+- Rocks and boulders: small `terrain` footprints, `ridges` 0.2.
 
 ## Tips
 

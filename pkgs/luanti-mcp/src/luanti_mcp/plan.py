@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import terrain
+
 MAX_NODES = 3_000_000  # Voxels produced by all operations, overlaps counted
 MAX_VOLUME = 4_000_000  # Bounding box of the plan
 MAX_DEPTH = 8  # Nested components
@@ -67,6 +69,7 @@ class Layer:
 @dataclass
 class Compiled:
     layers: list[Layer] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)  # Warnings for the preview
 
     def bbox(self) -> tuple[np.ndarray, np.ndarray]:
         if not self.layers:
@@ -142,7 +145,7 @@ def _shape(op: dict) -> np.ndarray:
         if not isinstance(pts, list) or not pts:
             raise PlanError("set: list of [x, y, z] expected")
         return np.array([_ints(p, 3, "set point") for p in pts])
-    raise PlanError(f"unknown operation, keys {sorted(op)}: box, cylinder, sphere, line, set or use")
+    raise PlanError(f"unknown operation, keys {sorted(op)}: box, cylinder, sphere, line, set, terrain or use")
 
 
 def _repeat(points: np.ndarray, op: dict) -> np.ndarray:
@@ -194,6 +197,15 @@ def compile_plan(plan: dict) -> Compiled:
                 offsets = _repeat(np.array([_ints(p, 3, "use at") for p in points]), op)
                 for off in offsets:
                     run(body, a @ local, a @ off + b, depth + 1)
+                continue
+            if "terrain" in op:
+                for points, node in terrain.layers(op, out.notes):
+                    points = _clip(_repeat(points, op), op)
+                    count += len(points)
+                    if len(points):
+                        out.layers.append(Layer(points @ a.T + b, node, None, False, op.get("only")))
+                if count > MAX_NODES:
+                    raise PlanError(f"plan too large: over {MAX_NODES} voxels")
                 continue
             node = op.get("node")
             if not isinstance(node, str) or not node:

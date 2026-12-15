@@ -25,6 +25,11 @@
 # declarative JSON plans, never code from the model.
 # :::
 #
+# :::tip[Token guard]
+# `maxPreviews` (default 4) caps the previews of one design: then Claude shows
+# its best version and asks, instead of iterating on its own.
+# :::
+#
 # :::caution[Undo and data]
 # Every build is snapshotted in `world/claude/tx/`, next to the plans, the
 # history and the owner's lessons (`lessons.md`), inside the restic snapshot.
@@ -50,6 +55,11 @@ in
 {
   options = {
     darkone.service.luanti-mcp.enable = lib.mkEnableOption "Claude connector to the Luanti world (MCP)";
+    darkone.service.luanti-mcp.maxPreviews = lib.mkOption {
+      type = lib.types.ints.positive;
+      default = 4;
+      description = "Previews of one design before Claude must ask the owner";
+    };
   };
 
   config = lib.mkMerge [
@@ -112,6 +122,7 @@ in
           LUANTI_WORLD = world;
           LUANTI_MCP_HOST = "::";
           LUANTI_MCP_PORT = toString port;
+          LUANTI_MCP_MAX_PREVIEWS = toString cfg.maxPreviews;
         };
         serviceConfig = {
           ExecStart = lib.getExe pkgs.luanti-mcp;

@@ -37,6 +37,23 @@ end
 -- Registry export, read by the bridge (catalog, colours, param2 rules)
 --------------------------------------------------------------------------------
 
+-- Extents of a fixed box, nil for a full cell: furniture spilling over a
+-- neighbour, items hanging on a wall or a ceiling.
+local function extent(box)
+	if type(box) ~= "table" or box.type ~= "fixed" or type(box.fixed) ~= "table" then
+		return nil
+	end
+	local list = type(box.fixed[1]) == "table" and box.fixed or { box.fixed }
+	local e = { math.huge, math.huge, math.huge, -math.huge, -math.huge, -math.huge }
+	for _, b in ipairs(list) do
+		for i = 1, 3 do
+			e[i] = math.min(e[i], b[i], b[i + 3])
+			e[i + 3] = math.max(e[i + 3], b[i], b[i + 3])
+		end
+	end
+	return e
+end
+
 core.register_on_mods_loaded(function()
 	local nodes = {}
 	for name, def in pairs(core.registered_nodes) do
@@ -55,6 +72,7 @@ core.register_on_mods_loaded(function()
 			palette = def.palette,
 			light = def.light_source,
 			liquid = def.liquidtype ~= "none" and def.liquidtype or nil,
+			box = extent(def.selection_box) or extent(def.collision_box) or extent(def.node_box),
 		}
 	end
 	local mods = {}
@@ -297,6 +315,51 @@ function ops.look(args, ctx)
 	ctx.done({})
 end
 
+-- Right-click on a node as the owner, with what the owner holds: open a door,
+-- sit on a chair, light a fire.
+function ops.use_node(args, ctx)
+	local player = player_or_fail()
+	local pos = vector.round(vector.new(args.pos))
+	local node = core.get_node(pos)
+	local def = core.registered_nodes[node.name]
+	if not (def and def.on_rightclick) then
+		error(node.name .. " does nothing on right-click")
+	end
+	local pointed = { type = "node", under = pos, above = vector.offset(pos, 0, 1, 0) }
+	local stack = def.on_rightclick(pos, node, player, player:get_wielded_item(), pointed)
+	if stack then
+		player:set_wielded_item(stack)
+	end
+	ctx.done({ node = core.get_node(pos).name })
+end
+
+-- Creative mode only: the item is created, not taken from an inventory.
+function ops.hold(args, ctx)
+	local player = player_or_fail()
+	local stack = ItemStack(args.item or "")
+	if not stack:is_empty() and not core.registered_items[stack:get_name()] then
+		error("unknown item " .. stack:get_name())
+	end
+	if not core.is_creative_enabled(owner) then
+		error("creative mode only")
+	end
+	player:set_wielded_item(stack)
+	ctx.done({ holding = stack:get_name() })
+end
+
+-- The mount detaches its rider when it knows how (mobs reset animation).
+function ops.dismount(_, ctx)
+	local player = player_or_fail()
+	local parent = player:get_attach()
+	local e = parent and parent:get_luaentity()
+	if e and e.detach then
+		e:detach(player, { x = 0, y = 1, z = 0 })
+	elseif parent then
+		player:set_detach()
+	end
+	ctx.done({ was_riding = parent ~= nil })
+end
+
 -- A registered chat command, run as the owner with the owner's privileges.
 function ops.command(args, ctx)
 	local name, param = (args.cmd or ""):match("^/?(%S+)%s*(.*)$")
@@ -335,8 +398,35 @@ function ops.use_entity(args, ctx)
 	ctx.done({ riding = player:get_attach() == obj })
 end
 
--- Chunks fetched one by one from the bridge; each one snapshotted before and
--- after the write, for `undo`.
+-- Metadata as plain data: inventories hold ItemStack objects, JSON wants strings.
+local function meta_table(pos)
+	local t = core.get_meta(pos):to_table() or {}
+	for _, list in pairs(t.inventory or {}) do
+		for i, stack in ipairs(list) do
+			list[i] = ItemStack(stack):to_string()
+		end
+	end
+	return t
+end
+
+-- Writes a "before" snapshot back, metadata included.
+local function restore(before)
+	local mn, mx = box(before)
+	for _, p in ipairs(core.find_nodes_with_meta(mn, mx)) do
+		core.get_meta(p):from_table(nil)
+	end
+	local vm = VoxelManip(mn, mx)
+	decode(vm, before)
+	vm:write_to_map(true)
+	for _, m in ipairs(before.meta or {}) do
+		m.meta.fields = m.meta.fields or {}
+		m.meta.inventory = m.meta.inventory or {}
+		core.get_meta(m.pos):from_table(m.meta)
+	end
+end
+
+-- Chunks fetched one by one from the bridge, each snapshotted on disk before
+-- it is written. A failure restores the chunks already written: all or nothing.
 function ops.apply(args, ctx)
 	local mn, mx = box(args)
 	check_tx(args.tx)
@@ -345,22 +435,41 @@ function ops.apply(args, ctx)
 		error("area protected by: " .. table.concat(foreign, ", "))
 	end
 	core.mkdir(dir .. "/tx/" .. args.tx)
-	local placed = 0
+	local placed, written = 0, {}
+
+	local function fail(err)
+		for k = #written, 1, -1 do
+			pcall(restore, written[k])
+		end
+		ctx.fail(err)
+	end
+	local function guarded(fn)
+		return function(...)
+			local ok, err = pcall(fn, ...)
+			if not ok then
+				fail(err)
+			end
+		end
+	end
 
 	local function step(i)
 		if i >= args.chunks then
 			return ctx.done({ placed = placed })
 		end
-		fetch_json("/mod/chunk?tx=" .. args.tx .. "&i=" .. i, ctx.safe(function(enc, err)
+		fetch_json("/mod/chunk?tx=" .. args.tx .. "&i=" .. i, guarded(function(enc, err)
 			assert(enc, err)
 			local cmn, cmx = box(enc)
-			with_area(cmn, cmx, ctx.safe(function()
+			with_area(cmn, cmx, guarded(function()
 				local vm = VoxelManip(cmn, cmx)
 				local before = encode(vm, cmn, cmx)
 				before.meta = {}
 				for _, p in ipairs(core.find_nodes_with_meta(cmn, cmx)) do
-					before.meta[#before.meta + 1] = { pos = p, name = core.get_node(p).name, meta = core.get_meta(p):to_table() }
+					before.meta[#before.meta + 1] = { pos = p, name = core.get_node(p).name, meta = meta_table(p) }
 				end
+				local path = tx_path(args.tx, i)
+				save(path, { before = before })
+				written[#written + 1] = before
+
 				local constructs = {}
 				decode(vm, enc, function(x, y, z, cid)
 					placed = placed + 1
@@ -385,7 +494,7 @@ function ops.apply(args, ctx)
 					end
 				end
 
-				save(tx_path(args.tx, i), { before = before, after = encode(VoxelManip(cmn, cmx), cmn, cmx) })
+				save(path, { before = before, after = encode(VoxelManip(cmn, cmx), cmn, cmx) })
 				progress("construction", i + 1, args.chunks)
 				core.after(0, step, i + 1)
 			end))
@@ -394,22 +503,46 @@ function ops.apply(args, ctx)
 	step(0)
 end
 
--- Without `force`, only reports the chunks changed since the build.
+-- Adds `sign` × the node counts of an encoded box to `counts`.
+local function count_nodes(enc, sign, counts)
+	for k = 1, #enc.rle, 3 do
+		local name = enc.palette[enc.rle[k + 1] + 1]
+		counts[name] = (counts[name] or 0) + sign * enc.rle[k]
+	end
+end
+
+-- Without `force`, only reports the chunks changed since the build, and the
+-- node counts that moved (growth, players, flowing water).
 function ops.undo(args, ctx)
 	check_tx(args.tx)
 	if not args.force then
-		local changed = 0
+		local changed, counts = 0, {}
 		for i = 0, args.chunks - 1 do
 			local after = load(tx_path(args.tx, i)).after
-			local mn, mx = box(after)
-			local now = encode(VoxelManip(mn, mx), mn, mx)
-			if table.concat(now.palette, ",") ~= table.concat(after.palette, ",")
+			local now = after and encode(VoxelManip(box(after)), box(after))
+			if not now
+				or table.concat(now.palette, ",") ~= table.concat(after.palette, ",")
 				or table.concat(now.rle, ",") ~= table.concat(after.rle, ",") then
 				changed = changed + 1
+				if now then
+					count_nodes(now, 1, counts)
+					count_nodes(after, -1, counts)
+				end
 			end
 		end
 		if changed > 0 then
-			return ctx.done({ restored = false, changed = changed })
+			local diff = {}
+			for name, n in pairs(counts) do
+				if n ~= 0 then
+					diff[#diff + 1] = { name = name, n = n }
+				end
+			end
+			table.sort(diff, function(a, b) return math.abs(a.n) > math.abs(b.n) end)
+			local text = {}
+			for k = 1, math.min(#diff, 8) do
+				text[k] = string.format("%s %+d", diff[k].name, diff[k].n)
+			end
+			return ctx.done({ restored = false, changed = changed, diff = table.concat(text, ", ") })
 		end
 	end
 
@@ -417,19 +550,7 @@ function ops.undo(args, ctx)
 		if i < 0 then
 			return ctx.done({ restored = true })
 		end
-		local before = load(tx_path(args.tx, i)).before
-		local mn, mx = box(before)
-		for _, p in ipairs(core.find_nodes_with_meta(mn, mx)) do
-			core.get_meta(p):from_table(nil)
-		end
-		local vm = VoxelManip(mn, mx)
-		decode(vm, before)
-		vm:write_to_map(true)
-		for _, m in ipairs(before.meta or {}) do
-			m.meta.fields = m.meta.fields or {}
-			m.meta.inventory = m.meta.inventory or {}
-			core.get_meta(m.pos):from_table(m.meta)
-		end
+		restore(load(tx_path(args.tx, i)).before)
 		progress("annulation", args.chunks - i, args.chunks)
 		core.after(0, ctx.safe(step), i - 1)
 	end
