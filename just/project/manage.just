@@ -160,8 +160,24 @@ remote-desktop host mode='ro':
 	# Pinned to the same nixpkgs as the fleet, so the client never depends on
 	# what happens to be installed on the machine running just.
 	just _log "Resolving the RDP client..." "RDP"
-	client=$({{nix}} build --no-link --print-out-paths --impure --expr \
-		'let f = builtins.getFlake "{{workDir}}/dnf"; in f.inputs.nixpkgs.legacyPackages.${builtins.currentSystem}.freerdp')/bin/sdl-freerdp
+
+	# 3.34.0 frees the redirection certificate twice: `login` segfaults on the
+	# GDM handover (FreeRDP#14531). Bumped for this client only, self-disabling.
+	client=$({{nix}} build --no-link --print-out-paths --impure --expr '
+		let
+			pkgs = (builtins.getFlake "{{workDir}}/dnf").inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
+			fixed = pkgs.freerdp.overrideAttrs {
+				version = "3.34.2";
+				src = pkgs.fetchFromGitHub {
+					owner = "FreeRDP";
+					repo = "FreeRDP";
+					tag = "3.34.2";
+					hash = "sha256-Jf3oKW0cfC4uV1PV/AYKan0kD3n1w55vqQvHE5gk9jE=";
+				};
+			};
+		in
+		if pkgs.lib.versionOlder pkgs.freerdp.version "3.34.2" then fixed else pkgs.freerdp
+	')/bin/sdl-freerdp
 
 	just _log "Arming a {{mode}} session on {{host}} ($target)..." "RDP"
 

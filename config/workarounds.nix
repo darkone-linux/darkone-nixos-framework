@@ -94,6 +94,15 @@
     since = "2026-11-13";
   };
 
+  freerdp-client-redirect-crash = {
+    kind = "inline";
+    files = [ "just/project/manage.just" ];
+    reason = "freerdp 3.34.0 frees the redirection certificate twice: `just rd <host> login` segfaults on the GDM handover";
+    upstream = "NixOS/nixpkgs#600990";
+    dropWhen = "nixpkgs ships freerdp >= 3.34.2 (override self-disables): drop it from the `remote-desktop` recipe";
+    since = "2026-12-15";
+  };
+
   grd-create-remote-display-polkit = {
     kind = "inline";
     files = [ "modules/graphic/remote-desktop.nix" ];
