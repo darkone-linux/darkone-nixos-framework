@@ -190,6 +190,10 @@
     # range above. modules/service/luanti.nix
     luanti = 30200;
 
+    # Luanti web map (mapserver HTTP, reverse-proxy target).
+    # modules/service/luanti-map.nix
+    luantiMap = 30201;
+
     # Coturn UDP media relay, one port per allocation. Bounds of a range, not
     # two listeners: everything between them is bound on demand.
     #

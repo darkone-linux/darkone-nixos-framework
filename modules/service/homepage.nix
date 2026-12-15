@@ -86,6 +86,14 @@ in
         # provisioned user, so this means "any authenticated Kanidm user".
         proxy.isProtected = cfg.protect;
         proxy.allowedGroups = lib.optionals cfg.protect [ "users" ];
+
+        # Framework icons for path-style `icon` params (`/dnf-icons/<file>`).
+        proxy.preExtraConfig = ''
+          handle_path /dnf-icons/* {
+            root * ${../../assets/app-icons}
+            file_server
+          }
+        '';
       };
     }
 

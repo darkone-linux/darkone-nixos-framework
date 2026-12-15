@@ -214,6 +214,15 @@ in
     };
   };
 
+  # ----- buildServiceParams: a path icon skips the selfh.st prefix -----
+  testBuildServiceParamsPathIcon = {
+    expr =
+      (dnfLib.buildServiceParams mockHost mockNetworkPlain { name = "wiki"; } {
+        icon = "/dnf-icons/wiki.svg";
+      }).icon;
+    expected = "/dnf-icons/wiki.svg";
+  };
+
   # ----- buildServiceParams: boolean module defaults apply, even `false` -----
   testBuildServiceParamsBooleanDefaults = {
     expr =

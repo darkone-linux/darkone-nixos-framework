@@ -50,7 +50,13 @@ rec {
       inherit domain global fqdn;
       title = pick "title" ucName;
       description = pick "description" "${ucName} local service";
-      icon = "sh-" + pick "icon" name;
+
+      # A path (`/dnf-icons/<file>`, served by the homepage vhost) is kept as is.
+      icon =
+        let
+          icon = pick "icon" name;
+        in
+        if lib.hasPrefix "/" icon then icon else "sh-" + icon;
       noRobots = service.noRobots or defaults.noRobots or true;
       zone = service.zone or serviceHost.zone;
       host = service.host or serviceHost.hostname;

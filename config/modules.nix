@@ -52,6 +52,14 @@
     uniquePerZone = true;
     activation.profiles.minimal.triggers.keys.luanti = [ "enable" ];
   };
+
+  # Web map of the `luanti` world: HTTP behind the gateway, while the game
+  # name `luanti.<zone>` keeps pointing at the host for UDP.
+  luanti-map = {
+    uniquePerZone = true;
+    require = [ "luanti" ];
+    activation.profiles.minimal.triggers.keys.luanti-map = [ "enable" ];
+  };
   nfs = {
     reverseProxy = false;
   };

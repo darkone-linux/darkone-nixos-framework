@@ -77,6 +77,14 @@
   # Inline bypasses
   #----------------------------------------------------------------------------
 
+  luanti-mapserver-mod-pin = {
+    kind = "inline";
+    files = [ "modules/service/luanti-map.nix" ];
+    reason = "nixpkgs minetest-mapserver 4.10 only serves `/api/minetest`: the mapserver mod stays on its 2024-09-03 release, later ones post to `/api/luanti/*`";
+    dropWhen = "nixpkgs ships minetest-mapserver >= 4.11: bump the mod to its 2026-10-13+ release, drop the version assertion";
+    since = "2026-12-15";
+  };
+
   nix-update-flake-path = {
     kind = "inline";
     files = [ "just/dnf/dev.just" ];

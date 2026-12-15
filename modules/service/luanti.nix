@@ -55,6 +55,8 @@
 # :::
 #
 # World: `/var/lib/minetest/world`, covered by the `restic` system snapshot.
+#
+# Live web map of the world: the [`luanti-map`](/ref/modules/service/luanti-map/) service.
 
 {
   lib,
