@@ -28,6 +28,12 @@
     expected = "a\n\nb\n\nc";
   };
 
+  # An interpolated store path stays in the closure of the cleaned string.
+  testCleanKeepsContext = {
+    expr = builtins.hasContext (dnfLib.cleanString "\n root * ${builtins.toFile "x" "y"} \n");
+    expected = true;
+  };
+
   # ----- extractCountryFromLocale -----
 
   testLocaleCountryFr = {

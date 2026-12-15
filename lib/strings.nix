@@ -19,7 +19,10 @@
     let
       s' = builtins.replaceStrings [ "\n\n\n" ] [ "\n\n" ] s;
     in
-    if s' == s then lib.strings.trim s else cleanString s';
+
+    # `trim` (`builtins.match`) drops the string context: an interpolated store
+    # path would leave the closure (404 on a `file_server` root).
+    if s' == s then lib.strings.addContextFrom s (lib.strings.trim s) else cleanString s';
 
   # Canonical locale shape (`builtins.match`, fully anchored): `xx_YY.UTF-8`,
   # groups language and country.
