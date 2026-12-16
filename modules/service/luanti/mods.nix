@@ -232,6 +232,19 @@
         hash = "sha256-/e2xrmg9sdDenTLur5RNNhhWgs8mYxOKLtWCX6tVpBM=";
       };
 
+      # Railways: tracks, signals, interlocking, ATC (no trains) — orwell, v2.10.0
+      # Players need `train_operator`, `track_builder`, `railway_operator`.
+      advtrains = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/a285f8b36a.zip";
+        hash = "sha256-1RQTF/Xx2/dQTAtQ38hPTXAIdbAxPeML8JsZozS9rak=";
+      };
+
+      # Steam, subway, Japanese and industrial trains (advtrains) — orwell, at_2.7.0
+      basic_trains = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/384512c299.zip";
+        hash = "sha256-LLX2rZfL5SowyWJdu274ru0woYvtba0Oa9muFMTqUto=";
+      };
+
       #----------------------------------------------------------------------
       # Shared life
       #----------------------------------------------------------------------
@@ -311,6 +324,41 @@
         hash = "sha256-IVbjQxBwMOnqXEPgSCoEE70a3j+cuIxgHNAkbStt2fQ=";
       };
 
+      # Fire and ice dragons, wyverns, to tame and ride (needs creatura) — ElCeejo, 2.0.6
+      # Patched, crashes under Mineclonia (upstream issues #35, #52):
+      # - `default:*` items, resolved before its own fallback lookup runs, and
+      #   `mcl_core` loaded after it;
+      # - ice dragon without `turn_rate` (fixed upstream after 2.0.6);
+      # - spawn eggs re-registered from their own table, refused by Luanti 5.18.
+      draconis = pkgs.applyPatches {
+        name = "draconis";
+        src = pkgs.fetchzip {
+          url = "https://cdn.content.luanti.org/uploads/b2f3d9f0d3.zip";
+          hash = "sha256-Zk4aLgJH1GtIXdHQo2gl64KGuO+cW9ij9RXlVx4faSc=";
+        };
+        postPatch = ''
+          sed -i \
+            -e 's/"default:steel_ingot"/"mcl_core:iron_ingot"/g' \
+            -e 's/"default:steelblock"/"mcl_core:ironblock"/g' \
+            -e 's/"default:goldblock"/"mcl_core:goldblock"/g' \
+            -e 's/"default:ice"/"mcl_core:ice"/g' \
+            -e 's/"default:furnace"/"mcl_furnaces:furnace"/g' \
+            *.lua
+
+          # Fails the build on a new `default:*` item in a future release.
+          if grep -rn --include='*.lua' '"default:' .; then exit 1; fi
+          substituteInPlace mod.conf --replace-fail \
+            'optional_depends = default,' 'optional_depends = default, mcl_core,'
+          substituteInPlace mobs/ice_dragon.lua --replace-fail \
+            'damage = 20,' 'damage = 20, turn_rate = 2,'
+          for element in fire ice; do
+            substituteInPlace mobs/''${element}_dragon.lua --replace-fail \
+              "minetest.register_craftitem(\"draconis:spawn_''${element}_dragon\", spawn_egg_def)" \
+              "minetest.override_item(\"draconis:spawn_''${element}_dragon\", { on_place = spawn_egg_def.on_place })"
+          done
+        '';
+      };
+
       # Backpacks — MatthiasZM96, 1.0
       # mcl_backpack = pkgs.fetchzip {
       #   url = "https://cdn.content.luanti.org/uploads/99e08e623f.zip";
@@ -341,6 +389,12 @@
       airutils = pkgs.fetchzip {
         url = "https://cdn.content.luanti.org/uploads/cc6062d99e.zip";
         hash = "sha256-aK98dcDyhcMQh3LAqSh76R5fGqcD/XQuZP97rV5FgR4=";
+      };
+
+      # Mob API (draconis) — ElCeejo, 0.2.10
+      creatura = pkgs.fetchzip {
+        url = "https://cdn.content.luanti.org/uploads/73b01eb441.zip";
+        hash = "sha256-JRnVfZaupzPUB3DQOtCyYZ2O6e/0WGi61/XVdkUbGqw=";
       };
 
       # Formspec parser (flow) — luk3yx, 2024-08-08
