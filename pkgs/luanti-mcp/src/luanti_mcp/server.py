@@ -626,4 +626,7 @@ def main() -> None:
     import uvicorn
 
     mod_key()
-    uvicorn.run(app(), host=HOST, port=PORT, log_level="info")
+
+    # The mod's long-poll and MCP streams never end on their own: without a cap,
+    # shutdown waits for systemd's SIGKILL (90 s).
+    uvicorn.run(app(), host=HOST, port=PORT, log_level="info", timeout_graceful_shutdown=3)
