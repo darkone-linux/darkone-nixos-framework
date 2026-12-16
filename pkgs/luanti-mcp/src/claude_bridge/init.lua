@@ -1,4 +1,5 @@
--- claude_bridge: runs the requests of the luanti-mcp bridge for one player.
+-- claude_bridge: runs the requests of the luanti-mcp bridge, each one for a player
+-- the bridge names (default: `claude_bridge.player`, else `name`).
 --
 -- The mod long-polls the bridge (`/mod/next`), runs one request, posts the
 -- result (`/mod/result`), polls again: the game server opens no port.
@@ -12,7 +13,10 @@ if not http then
 end
 
 local url = core.settings:get("claude_bridge.url") or "http://127.0.0.1:30202"
-local owner = core.settings:get("claude_bridge.player") or core.settings:get("name") or "singleplayer"
+local default_owner = core.settings:get("claude_bridge.player") or core.settings:get("name") or "singleplayer"
+
+-- Player of the running request: requests run one at a time.
+local owner = default_owner
 local dir = core.get_worldpath() .. "/claude"
 core.mkdir(dir)
 core.mkdir(dir .. "/tx")
@@ -578,6 +582,7 @@ local function post_result(id, ok, data)
 end
 
 local function handle(cmd)
+	owner = type(cmd.player) == "string" and cmd.player or default_owner
 	local replied = false
 	local ctx = {}
 	function ctx.done(data)

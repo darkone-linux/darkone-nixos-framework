@@ -1,10 +1,10 @@
-# Claude connector to the Luanti world: an MCP server acting for one player.
+# Claude connector to the Luanti world: an MCP server acting for its players.
 #
 # :::note[Activation]
 # Declare `services: luanti-mcp:` on the host of `luanti:` (`config.yaml`, same
 # host enforced). MCP endpoint `https://luanti-mcp.<zone domain>/mcp`, LAN and
 # tailnet only (`proxy.isInternal`). Claude acts on the world and on the
-# server admin's character only (`services.minetest-server.config.name`).
+# server admin's character (`services.minetest-server.config.name`).
 # :::
 #
 # :::tip[Connect Claude Code]
@@ -17,6 +17,15 @@
 # ```
 #
 # From a phone: Remote Control of that session (`claude --remote-control`).
+# :::
+#
+# :::tip[Another player]
+# List the player in `players`, then add one entry per player, same token,
+# plus the header `X-Luanti-Player: <player>`:
+#
+# ```nix
+# darkone.service.luanti-mcp.players = [ "Alice" ];
+# ```
 # :::
 #
 # :::note[How it acts]
@@ -60,6 +69,12 @@ in
       default = 4;
       description = "Previews of one design before Claude must ask the owner";
     };
+    darkone.service.luanti-mcp.players = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [ "Alice" ];
+      description = "Other players Claude may act for, chosen per connection by the `X-Luanti-Player` header";
+    };
   };
 
   config = lib.mkMerge [
@@ -98,7 +113,8 @@ in
         lib.mkDefault "${pkgs.luanti-mcp}/share/luanti/mods/claude_bridge";
 
       # No `claude_bridge.player`: the mod falls back on `name`, read here only
-      # by the assertion (reading it in this option's own value recurses).
+      # by the assertion and the bridge env (reading it in this option's own
+      # value recurses).
       services.minetest-server.config."claude_bridge.url" = "http://127.0.0.1:${toString port}";
 
       #----------------------------------------------------------------------
@@ -124,6 +140,7 @@ in
           LUANTI_MCP_HOST = "0.0.0.0";
           LUANTI_MCP_PORT = toString port;
           LUANTI_MCP_MAX_PREVIEWS = toString cfg.maxPreviews;
+          LUANTI_MCP_PLAYERS = lib.concatStringsSep "," (lib.optional (owner != null) owner ++ cfg.players);
         };
         serviceConfig = {
           ExecStart = lib.getExe pkgs.luanti-mcp;

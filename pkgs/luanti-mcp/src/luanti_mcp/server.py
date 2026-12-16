@@ -6,11 +6,15 @@ Environment:
 - `LUANTI_MCP_TOKEN`: Bearer token required on `/mcp`; unset = no check
   (local sandbox only).
 - `LUANTI_MCP_MAX_PREVIEWS`: previews per design before asking the owner (4).
+- `LUANTI_MCP_PLAYERS`: players a connection may act for, comma-separated,
+  chosen by its `X-Luanti-Player` header; without the header, the mod's
+  default player.
 """
 
 from __future__ import annotations
 
 import asyncio
+import contextvars
 import json
 import math
 import os
@@ -22,7 +26,7 @@ from datetime import datetime
 from pathlib import Path
 
 import numpy as np
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.mcpserver.utilities.types import Image
 from starlette.requests import Request
@@ -37,6 +41,7 @@ DATA = WORLD / "claude"
 HOST = os.environ.get("LUANTI_MCP_HOST", "127.0.0.1")
 PORT = int(os.environ.get("LUANTI_MCP_PORT", "30202"))
 TOKEN = os.environ.get("LUANTI_MCP_TOKEN") or None
+PLAYERS = {p.strip() for p in os.environ.get("LUANTI_MCP_PLAYERS", "").split(",") if p.strip()}
 
 MAX_PREVIEWS = int(os.environ.get("LUANTI_MCP_MAX_PREVIEWS") or 4)  # Per design: token guard of the critique loop
 MAX_TEXT = 4000  # Characters of a tool's text answer
@@ -76,6 +81,18 @@ mcp = MCPServer("luanti", instructions=INSTRUCTIONS)
 #------------------------------------------------------------------------------
 
 
+# Player of the running tool call: None = the mod's default player.
+player: contextvars.ContextVar[str | None] = contextvars.ContextVar("player", default=None)
+
+
+def act_as(ctx: Context) -> None:
+    """The player this connection acts for, from its `X-Luanti-Player` header."""
+    name = ((ctx.headers or {}).get("x-luanti-player") or "").strip() or None
+    if name is not None and name not in PLAYERS:
+        raise ToolError(f"player {name!r} is not allowed on this server")
+    player.set(name)
+
+
 class Bridge:
     def __init__(self):
         self.queue: asyncio.Queue = asyncio.Queue()
@@ -86,7 +103,7 @@ class Bridge:
         cid = uuid.uuid4().hex
         fut = asyncio.get_running_loop().create_future()
         self.pending[cid] = fut
-        await self.queue.put({"id": cid, "op": op, "args": args})
+        await self.queue.put({"id": cid, "op": op, "args": args, "player": player.get()})
         try:
             res = await asyncio.wait_for(fut, timeout)
         except TimeoutError:
@@ -225,8 +242,9 @@ async def guide() -> str:
 
 
 @mcp.tool(structured_output=False)
-async def where_am_i() -> str:
+async def where_am_i(ctx: Context) -> str:
     """The owner's position, facing, home, biome, time of day, ride and the other connected players."""
+    act_as(ctx)
     s = await bridge.call("state")
     p = region.vec(s["pos"])
     hours = (s.get("time") or 0) * 24
@@ -243,8 +261,9 @@ async def where_am_i() -> str:
 
 
 @mcp.tool(structured_output=False)
-async def survey(radius: int = 32):
+async def survey(ctx: Context, radius: int = 32):
     """Terrain around the owner (cube of the given radius, max 64): ground height, surface materials, water, underground cavities, and whether the owner is in one. Returns a top view (north up, red dot = owner)."""
+    act_as(ctx)
     r = max(8, min(int(radius), 64))
     p = await owner_pos()
     idx, _, palette, lo = await read_box(p - r, p + r)
@@ -285,8 +304,9 @@ async def survey(radius: int = 32):
 
 
 @mcp.tool(structured_output=False)
-async def entities(radius: int = 24) -> str:
+async def entities(ctx: Context, radius: int = 24) -> str:
     """Creatures, vehicles and players near the owner (radius max 64), nearest first. The id is what use_entity takes; textures tell colours (e.g. mobs_mc_horse_white.png)."""
+    act_as(ctx)
     p = await owner_pos()
     found = await bridge.call("entities", radius=int(radius))
     rows = []
@@ -314,43 +334,49 @@ async def search_nodes(query: str, limit: int = 20) -> str:
 
 
 @mcp.tool(structured_output=False)
-async def command(cmd: str) -> str:
+async def command(ctx: Context, cmd: str) -> str:
     """Run a chat command as the owner, with the owner's privileges: '/home', '/sethome', '/warp <name>', '/time 6000', '/sit'…"""
+    act_as(ctx)
     res = await bridge.call("command", cmd=cmd)
     return f"{'ok' if res.get('ok') else 'refused'}: {res.get('message') or ''}"
 
 
 @mcp.tool(structured_output=False)
-async def use_entity(id: str) -> str:
+async def use_entity(ctx: Context, id: str) -> str:
     """Right-click an entity as the owner (from entities): ride a horse or a vehicle, open a trade… The owner is moved next to it first. The game applies its rules (a horse must be tamed and saddled)."""
+    act_as(ctx)
     res = await bridge.call("use_entity", id=id)
     return "The owner now rides it." if res.get("riding") else "Done (the owner does not ride it)."
 
 
 @mcp.tool(structured_output=False)
-async def use_node(x: int, y: int, z: int) -> str:
+async def use_node(ctx: Context, x: int, y: int, z: int) -> str:
     """Right-click a node as the owner, with what the owner holds: open a door or a chest lid, sit on a chair, ring a bell, light a fire (hold flint and steel first)…"""
+    act_as(ctx)
     res = await bridge.call("use_node", pos={"x": x, "y": y, "z": z})
     return f"Done; the node is now {res.get('node')}."
 
 
 @mcp.tool(structured_output=False)
-async def hold(item: str) -> str:
+async def hold(ctx: Context, item: str) -> str:
     """Put an item in the owner's hand (creative mode): a saddle before right-clicking a tamed horse, food to feed an animal, a tool… '' empties the hand."""
+    act_as(ctx)
     res = await bridge.call("hold", item=item)
     return f"The owner now holds {res.get('holding') or 'nothing'}."
 
 
 @mcp.tool(structured_output=False)
-async def dismount() -> str:
+async def dismount(ctx: Context) -> str:
     """Get the owner off a horse, a boat or a vehicle."""
+    act_as(ctx)
     res = await bridge.call("dismount")
     return "Dismounted." if res.get("was_riding") else "The owner was not riding anything."
 
 
 @mcp.tool(structured_output=False)
-async def look_at(x: int, y: int, z: int) -> str:
+async def look_at(ctx: Context, x: int, y: int, z: int) -> str:
     """Turn the owner's view toward a point, e.g. to show a build after '/teleport'."""
+    act_as(ctx)
     await bridge.call("look", target={"x": x, "y": y, "z": z})
     return "Done."
 
@@ -361,8 +387,9 @@ async def look_at(x: int, y: int, z: int) -> str:
 
 
 @mcp.tool(structured_output=False)
-async def view(corner1: list[int], corner2: list[int], mode: str = "iso", foliage: bool = False):
+async def view(ctx: Context, corner1: list[int], corner2: list[int], mode: str = "iso", foliage: bool = False):
     """Render the real world in a box: 'iso' (from the south-east, above) or 'top' (north up). Leaves and plants are hidden unless foliage=true. Lower the box top to see inside a building or a cave. Use it to check a build."""
+    act_as(ctx)
     a, b = np.array(corner1[:3]), np.array(corner2[:3])
     idx, _, palette, lo = await read_box(a, b)
     rgb, visible = catalog.color_table(palette)
@@ -407,9 +434,11 @@ async def compile_against_world(plan: dict) -> dict:
         "owner. cut_above_y hides everything higher (interiors, caves). Read its Terrain fit and Placement lines."
     ),
 )
-async def preview(plan: dict, cut_above_y: int | None = None):
+async def preview(ctx: Context, plan: dict, cut_above_y: int | None = None):
+    act_as(ctx)
     design = str(plan.get("design") or "default") if isinstance(plan, dict) else "default"
-    used = budget.get(design, 0)
+    key = f"{player.get()}/{design}"
+    used = budget.get(key, 0)
     if used >= MAX_PREVIEWS:
         return (
             f"Refused: {MAX_PREVIEWS} previews of '{design}' already. Show the owner the best version "
@@ -460,7 +489,7 @@ async def preview(plan: dict, cut_above_y: int | None = None):
     rgb, visible = catalog.color_table(palette)
     image = render.iso(merged, rgb, visible, dim=~changed)
 
-    budget[design] = used + 1
+    budget[key] = used + 1
     plan_id = uuid.uuid4().hex[:8]
     plans[plan_id] = {**c, "plan": plan, "design": design}
     save_json(DATA / "plans" / f"{plan_id}.json", plan)
@@ -484,8 +513,9 @@ async def preview(plan: dict, cut_above_y: int | None = None):
 
 
 @mcp.tool(structured_output=False)
-async def build(plan_id: str) -> str:
+async def build(ctx: Context, plan_id: str) -> str:
     """Build a previewed plan in the world, once the owner agreed. Every changed node is snapshotted: undo reverts the whole build. Progress shows in the owner's chat."""
+    act_as(ctx)
     entry = plans.get(plan_id)
     if entry is None:
         spec = load_json(DATA / "plans" / f"{plan_id}.json", None)
@@ -513,10 +543,11 @@ async def build(plan_id: str) -> str:
             "chunks": len(chunk_list),
             "placed": res.get("placed"),
             "time": int(time.time()),
+            "player": player.get(),
         }
     )
     save_json(DATA / "history.json", history)
-    budget.pop(entry["design"], None)
+    budget.pop(f"{player.get()}/{entry['design']}", None)
     return (
         f"Built: tx {tx}, {res.get('placed')} nodes in {len(chunk_list)} chunks, box {box_text(lo, hi)}. "
         "Check it with view; undo reverts it."
@@ -524,10 +555,11 @@ async def build(plan_id: str) -> str:
 
 
 @mcp.tool(structured_output=False)
-async def undo(tx: str | None = None, force: bool = False) -> str:
-    """Revert a build (default: the latest one not yet undone). Refuses when players changed the area since, unless force=true (ask the owner first)."""
+async def undo(ctx: Context, tx: str | None = None, force: bool = False) -> str:
+    """Revert a build (default: this player's latest one not yet undone). Refuses when players changed the area since, unless force=true (ask the owner first)."""
+    act_as(ctx)
     history = load_json(DATA / "history.json", [])
-    todo = [h for h in history if not h.get("undone") and (tx is None or h["tx"] == tx)]
+    todo = [h for h in history if not h.get("undone") and (h["tx"] == tx if tx else h.get("player") == player.get())]
     if not todo:
         return "Nothing to undo." if tx is None else f"Unknown or already undone: {tx}."
     h = todo[-1]
