@@ -221,9 +221,18 @@
       };
 
       # Portals teleporting between linked places — Mish7913, 1.0.6
-      warp_portal = pkgs.fetchzip {
-        url = "https://cdn.content.luanti.org/uploads/b44163f1b0.zip";
-        hash = "sha256-nmBb9uOFjYfP147nReq1z7wDopI0/162ZQJh7xNFDuk=";
+      # Achievement icon: `portal_icon` is a local of `init.lua` defined after
+      # `utils/achievements.lua` loads (nil, "undeclared global"); its value inlined.
+      warp_portal = pkgs.applyPatches {
+        name = "warp_portal";
+        src = pkgs.fetchzip {
+          url = "https://cdn.content.luanti.org/uploads/b44163f1b0.zip";
+          hash = "sha256-nmBb9uOFjYfP147nReq1z7wDopI0/162ZQJh7xNFDuk=";
+        };
+        postPatch = ''
+          substituteInPlace utils/achievements.lua \
+            --replace-fail 'icon = portal_icon,' 'icon = "mcl_portal.png",'
+        '';
       };
 
       # Escalators on stairs — ronrob-lu, 2026-07-27
