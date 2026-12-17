@@ -392,9 +392,22 @@
       };
 
       # Mob API (draconis) — ElCeejo, 0.2.10
-      creatura = pkgs.fetchzip {
-        url = "https://cdn.content.luanti.org/uploads/73b01eb441.zip";
-        hash = "sha256-JRnVfZaupzPUB3DQOtCyYZ2O6e/0WGi61/XVdkUbGqw=";
+      # Patched: `despawn_after` ignores `owner`, a tamed jungle wyvern vanishes
+      # after 2000 s active. `owner` is read through `recall`: on activation,
+      # the `_despawn` check runs before the mob's own `activate_func`.
+      creatura = pkgs.applyPatches {
+        name = "creatura";
+        src = pkgs.fetchzip {
+          url = "https://cdn.content.luanti.org/uploads/73b01eb441.zip";
+          hash = "sha256-JRnVfZaupzPUB3DQOtCyYZ2O6e/0WGi61/XVdkUbGqw=";
+        };
+        postPatch = ''
+          substituteInPlace mob_meta.lua \
+            --replace-fail 'self._despawn = self:recall("_despawn") or nil' \
+              'self._despawn = not self:recall("owner") and self:recall("_despawn") or nil' \
+            --replace-fail 'if self.despawn_after then' \
+              'if self.despawn_after and not self:recall("owner") then'
+        '';
       };
 
       # Formspec parser (flow) — luk3yx, 2024-08-08
