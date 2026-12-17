@@ -67,11 +67,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797255597,
-        "narHash": "sha256-JmALrym7jFLg1smW4prFfy1QQRjbe61HKHvqlVOuNlk=",
+        "lastModified": 1797487853,
+        "narHash": "sha256-VIwO+hqaTPucB9gInsZNw3VCpLr+irPc+nq6IVZhpAc=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "6a4d8dfe4ae5803b9a16c7312cd37376afe2cdcb",
+        "rev": "a4a30114d91417e1cb2e211418eb8a952cbfd760",
         "type": "github"
       },
       "original": {
@@ -131,10 +131,10 @@
       },
       "locked": {
         "dir": "pkgs/firefox-addons",
-        "lastModified": 1797393774,
-        "narHash": "sha256-xtz9x3mjywhcX4xrBFyJ1epCOvvdkfM1u6Olt0640WY=",
+        "lastModified": 1797480175,
+        "narHash": "sha256-sopLgSrHfF9igaezJQAnBHQEy50W+8bl37r1BJsJc70=",
         "ref": "refs/heads/master",
-        "rev": "c511df3cc6a723855fac753ef5e6f2a343fcef44",
+        "rev": "383b5a51f3f934c795f056118f1ef2164ad612fb",
         "shallow": true,
         "type": "git",
         "url": "https://gitlab.com/rycee/nur-expressions.git"
@@ -274,11 +274,11 @@
         "qmd": "qmd"
       },
       "locked": {
-        "lastModified": 1797353025,
-        "narHash": "sha256-4uK4tPdMQg8RyNvA8+sGc1XQYN2Lx/N35DkrYJv/tss=",
+        "lastModified": 1797511307,
+        "narHash": "sha256-bQW7Um1qt4RaKedZejHPfrBbMpQxO3NeDVj45xDCiDs=",
         "owner": "openclaw",
         "repo": "nix-openclaw",
-        "rev": "9337817e301799189e25e3c160f91e17ed06665b",
+        "rev": "92b53f21010baa766f2347c12900310855a878b6",
         "type": "github"
       },
       "original": {
