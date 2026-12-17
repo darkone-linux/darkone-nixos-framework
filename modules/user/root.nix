@@ -30,7 +30,6 @@ in
       shell = pkgs.bashInteractive;
 
       packages = with pkgs; [
-        bridge-utils
         dig
         file
         gawk

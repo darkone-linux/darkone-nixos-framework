@@ -253,7 +253,6 @@ in
       (lib.mkIf (hasRestic && cfg.enableAdmin) restic) # Already in nixos configuration...
       (lib.mkIf (hasRestic && cfg.enableAdmin) restic-browser)
       (lib.mkIf (onAdminHost && cfg.enableNixAdmin) hugo) # TODO: deprecated
-      (lib.mkIf cfg.enableAdmin bridge-utils)
       (lib.mkIf cfg.enableAdmin ccrypt)
       (lib.mkIf cfg.enableAdmin dig)
       (lib.mkIf cfg.enableAdmin dos2unix)
