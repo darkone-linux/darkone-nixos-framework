@@ -365,6 +365,10 @@
               "minetest.override_item(\"draconis:spawn_''${element}_dragon\", { on_place = spawn_egg_def.on_place })"
           done
           substituteInPlace craftitems.lua --replace-fail 'progress >= 1000' 'progress >= 30'
+
+          # Luanti: `set_string(key, nil)` deprecated, to become an error.
+          find . -name '*.lua' -exec sed -i -E 's/:set_string\(("[a-z_]+"), nil\)/:set_string(\1, "")/g' {} +
+          if grep -rnE --include='*.lua' 'set_string\([^)]*, nil\)' .; then exit 1; fi
         '';
       };
 
