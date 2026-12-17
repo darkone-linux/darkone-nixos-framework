@@ -325,11 +325,10 @@
       };
 
       # Fire and ice dragons, wyverns, to tame and ride (needs creatura) — ElCeejo, 2.0.6
-      # Patched, crashes under Mineclonia (upstream issues #35, #52):
-      # - `default:*` items, resolved before its own fallback lookup runs, and
-      #   `mcl_core` loaded after it;
-      # - ice dragon without `turn_rate` (fixed upstream after 2.0.6);
-      # - spawn eggs re-registered from their own table, refused by Luanti 5.18.
+      # Patched, Mineclonia crashes (upstream #35, #52): `default:*` items and
+      # `mcl_core` loaded after it; ice dragon `turn_rate`; spawn eggs
+      # re-registered from their own table (refused by Luanti 5.18).
+      # Eggs hatch in 30 s, not 1000 s.
       draconis = pkgs.applyPatches {
         name = "draconis";
         src = pkgs.fetchzip {
@@ -356,6 +355,7 @@
               "minetest.register_craftitem(\"draconis:spawn_''${element}_dragon\", spawn_egg_def)" \
               "minetest.override_item(\"draconis:spawn_''${element}_dragon\", { on_place = spawn_egg_def.on_place })"
           done
+          substituteInPlace craftitems.lua --replace-fail 'progress >= 1000' 'progress >= 30'
         '';
       };
 
