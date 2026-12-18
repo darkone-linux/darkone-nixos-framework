@@ -72,8 +72,8 @@ end
 
 -- Mineclonia and creatura mobs do not collide with objects: soft collision,
 -- as between Mineclonia mobs. The mob is pushed out; a riderless horse
--- standing still steps back when a mob or a player presses on it (players
--- collide: `collide_with_objects`).
+-- standing still takes one step back per contact, after 1 s without any
+-- (players collide: `collide_with_objects`).
 local function jostle(self)
 	local pos = self.object:get_pos()
 	if not pos or not self.is_landed then return end
@@ -90,9 +90,11 @@ local function jostle(self)
 			away = vector.subtract(away, d)
 		end
 	end
+	local contact = vector.length(away) > 0.01
+	local fresh = contact and (self._pressed or 0) <= 0
+	self._pressed = contact and 1 or math.max(0, (self._pressed or 0) - self.dtime)
 	local vel = self.object:get_velocity()
-	if self.rider or vector.length(away) < 0.01 or self:get_action() == self._step
-		or vel.x ^ 2 + vel.z ^ 2 > 0.25 then
+	if not fresh or self.rider or vel.x ^ 2 + vel.z ^ 2 > 0.25 then
 		return
 	end
 	local goal = vector.add(pos, vector.multiply(vector.normalize(away), STEP))
