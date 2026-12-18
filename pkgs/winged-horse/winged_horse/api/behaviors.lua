@@ -23,10 +23,7 @@ end
 -- Hooves, in nodes from the centre: forward, sideways (model units x 0.85).
 local HOOVES = { { 0.62, 0.19 }, { 0.62, -0.19 }, { -0.63, 0.19 }, { -0.63, -0.19 } }
 
-local function walkable(pos)
-	local def = core.registered_nodes[core.get_node(pos).name]
-	return def ~= nil and def.walkable
-end
+local walkable, stands_at = winged_horse.walkable, winged_horse.stands_at
 
 -- Hooves with no walkable node under them, standing at `pos` facing `yaw`.
 function winged_horse.hooves_in_void(pos, yaw)
@@ -38,11 +35,6 @@ function winged_horse.hooves_in_void(pos, yaw)
 		end
 	end
 	return n
-end
-
-local function stands_at(pos)
-	return walkable(vector.offset(pos, 0, -0.2, 0))
-		and not walkable(vector.offset(pos, 0, 0.5, 0)) and not walkable(vector.offset(pos, 0, 1.5, 0))
 end
 
 -- Nearest stance with at most one hoof in the void: a step of up to 1.5
@@ -66,9 +58,10 @@ local function find_footing(pos, yaw)
 end
 
 -- Walks to `goal` and turns to `yaw`, backing up or sidestepping if need be.
-local function action_settle(self, goal, yaw)
+-- Returns the action, to tell it from others.
+function winged_horse.action_step(self, goal, yaw)
 	local timer = 3
-	self:set_action(function(s)
+	local function step(s)
 		local pos, vel = s.object:get_pos(), s.object:get_velocity()
 		if not pos then return end
 		timer = timer - s.dtime
@@ -83,7 +76,9 @@ local function action_settle(self, goal, yaw)
 		s.object:set_velocity(vector.new(v.x, vel.y, v.z))
 		s:turn_to(yaw, 3)
 		s:animate("walk")
-	end)
+	end
+	self:set_action(step)
+	return step
 end
 
 -- Rest, riderless; first off a ledge when more than one hoof is over the
@@ -93,7 +88,7 @@ local function rest(s, time)
 	if s.is_landed and s.touching_ground and winged_horse.hooves_in_void(pos, yaw) > 1 then
 		local goal, goal_yaw = find_footing(pos, yaw)
 		if goal then
-			action_settle(s, goal, goal_yaw)
+			winged_horse.action_step(s, goal, goal_yaw)
 			return
 		end
 	end

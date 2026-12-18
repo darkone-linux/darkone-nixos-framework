@@ -60,6 +60,47 @@ local function gait(self)
 	end
 end
 
+local PUSH, STEP = 20, 0.6    -- push on a mob (nodes/s²), horse's step back (nodes)
+
+-- Collision boxes of the horse (a bit wider) and of `obj` intersect.
+local function overlaps(self, pos, obj)
+	local p, box = obj:get_pos(), obj:get_properties().collisionbox
+	local w = (self.width or 0.55) + 0.1
+	return p and math.abs(p.x - pos.x) < w + box[4] and math.abs(p.z - pos.z) < w + box[6]
+		and p.y + box[2] < pos.y + (self.height or 1.65) and p.y + box[5] > pos.y
+end
+
+-- Mineclonia and creatura mobs do not collide with objects: soft collision,
+-- as between Mineclonia mobs. The mob is pushed out; a riderless horse
+-- standing still steps back when a mob or a player presses on it (players
+-- collide: `collide_with_objects`).
+local function jostle(self)
+	local pos = self.object:get_pos()
+	if not pos or not self.is_landed then return end
+	local away = vector.zero()
+	for obj in core.objects_inside_radius(pos, 2) do
+		local ent = obj:get_luaentity()
+		local mob = ent and (ent.is_mob or ent._creatura_mob)
+		if obj ~= self.object and (mob or obj:is_player()) and not obj:get_attach() and overlaps(self, pos, obj) then
+			local d = vector.new(obj:get_pos().x - pos.x, 0, obj:get_pos().z - pos.z)
+			d = vector.length(d) > 0.01 and vector.normalize(d) or vector.new(1, 0, 0)
+			if mob then
+				obj:add_velocity(vector.multiply(d, PUSH * self.dtime))
+			end
+			away = vector.subtract(away, d)
+		end
+	end
+	local vel = self.object:get_velocity()
+	if self.rider or vector.length(away) < 0.01 or self:get_action() == self._step
+		or vel.x ^ 2 + vel.z ^ 2 > 0.25 then
+		return
+	end
+	local goal = vector.add(pos, vector.multiply(vector.normalize(away), STEP))
+	if winged_horse.stands_at(goal) then
+		self._step = winged_horse.action_step(self, goal, self.object:get_yaw())
+	end
+end
+
 local function give_egg(player)
 	local inv = player:get_inventory()
 	local egg = ItemStack(EGG)
@@ -72,14 +113,15 @@ local function give_egg(player)
 	end
 end
 
--- Invulnerable: the punch is consumed. Sneak + punch by its owner turns it
--- back into an egg.
-local function on_punch(self, puncher)
-	if not puncher or not puncher:is_player() or self.rider then return true end
-	if puncher:get_player_name() == self.owner and puncher:get_player_control().sneak then
-		give_egg(puncher)
-		self.object:remove()
-	end
+-- From the owner's menu, once confirmed; name and coat are lost.
+function winged_horse.to_egg(self, player)
+	if self.rider then winged_horse.dismount(self) end
+	give_egg(player)
+	self.object:remove()
+end
+
+-- Invulnerable: the punch is consumed.
+local function on_punch()
 	return true
 end
 
@@ -114,6 +156,7 @@ creatura.register_mob("winged_horse:horse", {
 	textures = { "winged_horse_coat.png" },
 	makes_footstep_sound = true,
 	stepheight = 1.1,
+	collide_with_objects = true,
 
 	max_health = 40,
 	protected = true,
@@ -131,6 +174,7 @@ creatura.register_mob("winged_horse:horse", {
 	step_func = function(self, dtime)
 		sounds(self, dtime)
 		gait(self)
+		jostle(self)
 	end,
 	deactivate_func = function(self)
 		if self.rider then winged_horse.dismount(self) end

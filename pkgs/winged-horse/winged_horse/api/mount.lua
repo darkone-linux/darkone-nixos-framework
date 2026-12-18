@@ -15,6 +15,27 @@ local EYE_FIRST, EYE_BACK, EYE_FRONT = { x = 0, y = 10, z = 0 }, { x = 0, y = 7,
 -- Forward flight follows the look pitch beyond this angle (radians).
 local PITCH_DEAD_ZONE = 0.15
 
+function winged_horse.walkable(pos)
+	local def = core.registered_nodes[core.get_node(pos).name]
+	return def ~= nil and def.walkable
+end
+
+-- Feet at `pos` on firm ground, room for a body 2 nodes high.
+function winged_horse.stands_at(pos)
+	local walkable = winged_horse.walkable
+	return walkable(vector.offset(pos, 0, -0.2, 0))
+		and not walkable(vector.offset(pos, 0, 0.5, 0)) and not walkable(vector.offset(pos, 0, 1.5, 0))
+end
+
+-- Off the horse's collision box: left side, right side, behind, in front.
+local function step_off_spot(pos, yaw)
+	local fx, fz = -math.sin(yaw), math.cos(yaw)
+	for _, o in ipairs({ { -fz, fx, 1.1 }, { fz, -fx, 1.1 }, { -fx, -fz, 1.6 }, { fx, fz, 1.6 } }) do
+		local p = vector.new(pos.x + o[1] * o[3], pos.y, pos.z + o[2] * o[3])
+		if winged_horse.stands_at(p) then return p end
+	end
+end
+
 local function player_data(player)
 	return has_mcl_player and mcl_player.players and mcl_player.players[player]
 end
@@ -57,6 +78,11 @@ function winged_horse.dismount(self)
 	end
 	if not player or not player:is_valid() then return end
 	player:set_detach()
+
+	-- Nowhere to step down: on the horse's back.
+	if pos then
+		player:set_pos(step_off_spot(pos, self.object:get_yaw() or 0) or vector.offset(pos, 0, 1.7, 0))
+	end
 	player:set_properties({ visual_size = { x = 1, y = 1 } })
 	player:set_eye_offset()
 	local data = player_data(player)

@@ -51,10 +51,25 @@ for (a, b), k in STRIDE.items():
             rel = STAND[name][1].inverted() @ arm.pose.bones[name].rotation_quaternion
             axis, angle = rel.to_axis_angle()
             keys.append((fr, name, STAND[name][1] @ Quaternion(axis, angle * k)))
+
+# Discreet breathing: rise of body and legs in the stand cycle (0.1) scaled
+# down; tail, neck and head swing kept.
+BREATH = 0.4
+locs = []
+for f in range(0, 61):
+    fr = f * 24 / 60
+    scene.frame_set(int(fr), subframe=fr - int(fr))
+    for name in ["Torso"] + LEGS:
+        loc = STAND[name][0] + (arm.pose.bones[name].location - STAND[name][0]) * BREATH
+        locs.append((fr, name, loc))
 for fr, name, q in keys:
     pb = arm.pose.bones[name]
     pb.rotation_quaternion = q
     pb.keyframe_insert("rotation_quaternion", frame=fr)
+for fr, name, loc in locs:
+    pb = arm.pose.bones[name]
+    pb.location = loc
+    pb.keyframe_insert("location", frame=fr)
 
 WING_ROOT = Vector((0.44, 0.42, 1.64))
 SEG = [0.5, 0.7, 0.5]        # humerus, forearm, hand

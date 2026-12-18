@@ -22,6 +22,7 @@ local function stub_player(name, inv)
 	p.set_detach = function() attached = nil end
 	p.set_properties = function() end
 	p.set_look_horizontal = function() end
+	p.set_pos = function(_, pos) p.pos = pos end
 	return p
 end
 
@@ -136,6 +137,9 @@ mtt.register("winged_horse: egg, ownership, riding, flight, persistence", {
 					owner.ctrl = { sneak = true }
 					wait_until(function() return not h.rider end, 3, "no dismount", function()
 						owner.ctrl = {}
+						local hp = h.object:get_pos()
+						assert(owner.pos and vector.distance(owner.pos, vector.new(hp.x, owner.pos.y, hp.z)) >= 1,
+							"rider left inside the horse")
 						assert(snapshot() == before, "nodes changed")
 
 						-- Same state after a save and a reload.
@@ -145,9 +149,14 @@ mtt.register("winged_horse: egg, ownership, riding, flight, persistence", {
 						assert(c.order == h.order and c.is_landed and vector.equals(c.anchor, h.anchor))
 						copy:remove()
 
-						-- Owner's sneak + punch gives the egg back.
+						-- Punches never return it to the egg: the menu does, once confirmed.
 						owner.ctrl = { sneak = true }
 						h.on_punch(h, owner)
+						assert(h.object:get_pos(), "punch removed the horse")
+						winged_horse.show_menu(h, owner)
+						winged_horse.receive_fields(owner, "winged_horse:menu", { egg = "1" })
+						assert(h.object:get_pos(), "removed without confirmation")
+						winged_horse.receive_fields(owner, "winged_horse:egg", { egg_yes = "1", quit = "true" })
 						assert(not h.object:get_pos(), "horse not removed")
 						assert(inv:contains_item("main", "winged_horse:egg"), "egg not returned")
 						callback()
@@ -181,6 +190,27 @@ mtt.register("winged_horse: steps back from a ledge", {
 			end, 10, "still over the ledge", function()
 				assert(vector.distance(h.object:get_pos(), start) < 2, "went too far")
 				h.object:remove()
+				callback()
+			end)
+		end)
+	end,
+})
+
+mtt.register("winged_horse: two horses on one spot move apart", {
+	timeout = 30,
+	func = function(callback)
+		arena(function()
+			local spot = vector.offset(ORIGIN, 8, -0.5, 8)
+			local a = core.add_entity(spot, "winged_horse:horse"):get_luaentity()
+			local b = core.add_entity(vector.offset(spot, 0.2, 0, 0), "winged_horse:horse"):get_luaentity()
+			winged_horse.set_order(a, "stay")
+			winged_horse.set_order(b, "stay")
+			wait_until(function()
+				return vector.distance(a.object:get_pos(), b.object:get_pos()) > 1
+			end, 10, "horses still overlap", function()
+				assert(a._step or b._step, "no step back")
+				a.object:remove()
+				b.object:remove()
 				callback()
 			end)
 		end)
