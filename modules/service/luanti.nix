@@ -54,6 +54,12 @@
 # ```
 # :::
 #
+# :::caution[Load test at build time]
+# Building the host starts a headless server with every mod and `mtt`
+# (`pkgs.luanti-mtt`), about 10 s: a mod failing to load fails the build,
+# before any deploy. `loadTest = false` skips it.
+# :::
+#
 # World: `/var/lib/minetest/world`, covered by the `restic` system snapshot.
 #
 # Live web map of the world: the [`luanti-map`](/ref/modules/service/luanti-map/) service.

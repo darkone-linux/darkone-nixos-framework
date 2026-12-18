@@ -69,6 +69,7 @@
     ./service/luanti-map.nix
     ./service/luanti-mcp.nix
     ./service/luanti.nix
+    ./service/luanti/load-test.nix
     ./service/luanti/mods.nix
     ./service/matrix-admin.nix
     ./service/matrix.nix
