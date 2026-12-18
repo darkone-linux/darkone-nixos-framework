@@ -333,6 +333,9 @@
         hash = "sha256-IVbjQxBwMOnqXEPgSCoEE70a3j+cuIxgHNAkbStt2fQ=";
       };
 
+      # Winged horse to ride and fly (needs creatura) — DNF `pkgs/winged-horse`, 0.1.0
+      winged_horse = "${pkgs.winged-horse}/share/luanti/mods/winged_horse";
+
       # Fire and ice dragons, wyverns, to tame and ride (needs creatura) — ElCeejo, 2.0.6
       # Patched, Mineclonia crashes (upstream #35, #52): `default:*` items and
       # `mcl_core` loaded after it; ice dragon `turn_rate`; spawn eggs
