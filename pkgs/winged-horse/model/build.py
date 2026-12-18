@@ -39,7 +39,24 @@ scene.render.fps = FPS
 scene.frame_set(0, subframe=0.4)
 STAND = {pb.name: (pb.location.copy(), pb.rotation_quaternion.copy()) for pb in arm.pose.bones}
 
-WING_ROOT = Vector((0.40, 0.42, 1.64))
+# Longer stride: leg swing of the pegasus gaits (b3d frames, 60/s) amplified.
+STRIDE = {(70, 89): 1.3, (101, 119): 1.4}    # walk +-20 -> 26 deg, run +-25 -> 35 deg
+LEGS = ["Arm.R", "Arm.L", "Leg.R", "Leg.L"]
+keys = []
+for (a, b), k in STRIDE.items():
+    for f in range(a, b + 1):
+        fr = f * 24 / 60
+        scene.frame_set(int(fr), subframe=fr - int(fr))
+        for name in LEGS:
+            rel = STAND[name][1].inverted() @ arm.pose.bones[name].rotation_quaternion
+            axis, angle = rel.to_axis_angle()
+            keys.append((fr, name, STAND[name][1] @ Quaternion(axis, angle * k)))
+for fr, name, q in keys:
+    pb = arm.pose.bones[name]
+    pb.rotation_quaternion = q
+    pb.keyframe_insert("rotation_quaternion", frame=fr)
+
+WING_ROOT = Vector((0.44, 0.42, 1.64))
 SEG = [0.5, 0.7, 0.5]        # humerus, forearm, hand
 OVERLAP = 0.125              # a segment runs this far under the previous one
 
@@ -140,15 +157,19 @@ for sx in (1, -1):
     ey = ez.cross(ex) * sx
     add_box("Head", "ear", (-0.045, 0.045, -0.035, 0.035, 0.0, 0.25), ear, ex, ey, ez, bevel=0.0125)
 
-# Mane: crest, then locks falling on the left side of the neck.
-add_box("Neck", "mane", (-0.11, 0.11, -0.15, 0.90, 0.0, 0.17), NP, X, NA, NN, bevel=0.02, along=1)
+# Mane: a thin cap from the crest over to the left side, then a curtain down
+# that side; both step in where the neck narrows (y 0.4).
+for (y0, y1), dx, dz in (((-0.15, 0.40), 0.0, 0.0), ((0.38, 0.90), 0.04, -0.02)):
+    add_box("Neck", "mane", (-0.235 + dx, 0.05 - dx / 4, y0, y1, 0.02 + dz, 0.14 + dz), NP, X, NA, NN,
+            bevel=0.015, along=0, fid=10)
+    add_box("Neck", "mane", (-0.265 + dx, -0.205 + dx, y0, min(y1, 0.88), -0.18 - dz, 0.12 + dz), NP, X, NA, NN,
+            along=2, fid=9)
 
-# A continuous curtain, then longer locks over it: a stepped lower edge, no gap.
-add_box("Neck", "mane", (-0.29, -0.17, -0.15, 0.88, -0.16, 0.15), NP, X, NA, NN, along=2, fid=9)
+# Longer locks over the curtain: a stepped lower edge, no gap.
 for i, (drop, a0) in enumerate([(0.24, -0.12), (0.32, 0.06), (0.36, 0.24), (0.32, 0.42), (0.26, 0.58),
                                 (0.20, 0.72)]):
-    add_box("Neck", "mane", (-0.32 + 0.02 * (i % 2), -0.20, a0, a0 + 0.2, -drop, 0.13), NP, X, NA, NN,
-            along=2, fid=i)
+    x0, x1, top = (-0.295, -0.23, 0.10) if a0 < 0.4 else (-0.255, -0.185, 0.08)
+    add_box("Neck", "mane", (x0 + 0.015 * (i % 2), x1, a0, a0 + 0.2, -drop, top), NP, X, NA, NN, along=2, fid=i)
 
 # Forelock: on the forehead between the ears, over the face.
 add_box("Head", "mane", (-0.07, 0.07, -0.02, 0.16, 0.10, 0.24), HP, X, HF, HU, bevel=0.015, along=1)
@@ -158,13 +179,22 @@ add_box("Head", "mane", (-0.09, 0.09, 0.10, 0.36, 0.10, 0.17), HP, X, HF, HU, be
 TP, TD = Vector((0, -0.88, 1.62)), Vector((0, -0.707, -0.707))
 add_box("Tail", "mane", (-0.12, 0.12, -0.05, 0.42, -0.10, 0.10), TP, X, TD, TD.cross(X), bevel=0.02, along=1)
 TP2, TD2 = TP + TD * 0.34, Vector((0, -0.259, -0.966))
-add_box("Tail", "mane", (-0.17, 0.17, 0.0, 0.86, -0.13, 0.13), TP2, X, TD2, TD2.cross(X), bevel=0.02, along=1,
+add_box("Tail", "mane", (-0.17, 0.17, 0.0, 0.56, -0.13, 0.13), TP2, X, TD2, TD2.cross(X), bevel=0.02, along=1,
         fid=1)
+
+# Uneven hair at the end: strands a bit inside the tail, off its faces.
+for i, extra in enumerate([0.26, 0.36, 0.18, 0.32, 0.22]):
+    x0 = -0.165 + i * 0.066
+    add_box("Tail", "mane", (x0, x0 + 0.066, 0.50, 0.56 + extra, -0.12, 0.12), TP2, X, TD2, TD2.cross(X),
+            along=1, fid=2 + i)
 
 # Wings, in the wing frame: x along the span, y back (feather direction), z up.
 # Each segment sits a bit lower than the previous one and runs under it, so
-# that bent joints show no gap; folded, the hand ends up outermost.
-LAYER = {1: 0.0, 2: -0.04, 3: -0.08}
+# that bent joints show no gap; folded, the hand ends up outermost. Root and
+# layers keep every face 0.0125 off the others and off the flank, folded or
+# spread: coplanar faces flicker (z-fighting).
+LAYER = {1: 0.0, 2: -0.05, 3: -0.09}
+ROOT_INSET = 0.10           # the humerus starts inside the body
 COVERT = {1: 0.375, 2: 0.375, 3: 0.3125}
 FEATHERS = {1: [0.75, 0.8125, 0.875], 2: [0.875, 0.875, 0.8125, 0.75, 0.6875]}
 PRIMARIES = [(0.0, 1.0), (0.0, 0.875), (0.1, 0.75), (0.2, 0.5625), (0.3, 0.375)]  # (start, beyond hand)
@@ -178,7 +208,7 @@ def wing(side):
     s, n = 0.0, 0
     for k, length in enumerate(SEG, 1):
         g, h = "Wing%d.%s" % (k, side), LAYER[k]
-        a = s - (OVERLAP if k > 1 else 0.0)
+        a = s - (OVERLAP if k > 1 else ROOT_INSET)
 
         def box(part, ext, along=None, fid=0):
             nonlocal n

@@ -8,6 +8,13 @@ local has_mcl_player = core.get_modpath("mcl_player") ~= nil
 -- Seat on the back, in model units (scaled by the horse's visual size).
 local SEAT = { x = 0, y = 1.55, z = -0.05 }
 
+-- The rider's camera stays at the withers: raised to the rider's head.
+-- Units of 1/10 node; Luanti caps third-person offsets at 15 up.
+local EYE_FIRST, EYE_BACK, EYE_FRONT = { x = 0, y = 10, z = 0 }, { x = 0, y = 7, z = 0 }, { x = 0, y = 10, z = 0 }
+
+-- Forward flight follows the look pitch beyond this angle (radians).
+local PITCH_DEAD_ZONE = 0.15
+
 local function player_data(player)
 	return has_mcl_player and mcl_player.players and mcl_player.players[player]
 end
@@ -20,6 +27,7 @@ function winged_horse.mount(self, player)
 	-- An attached object inherits its parent's scale.
 	local k = 1 / winged_horse.visual_size
 	player:set_properties({ visual_size = { x = k, y = k } })
+	player:set_eye_offset(EYE_FIRST, EYE_BACK, EYE_FRONT)
 	player:set_look_horizontal(self.object:get_yaw() or 0)
 	local data = player_data(player)
 	if data then
@@ -50,6 +58,7 @@ function winged_horse.dismount(self)
 	if not player or not player:is_valid() then return end
 	player:set_detach()
 	player:set_properties({ visual_size = { x = 1, y = 1 } })
+	player:set_eye_offset()
 	local data = player_data(player)
 	if data then
 		data.attached = false
@@ -79,17 +88,25 @@ local function ground_step(s, ctrl, yaw)
 	end
 end
 
-local function air_step(s, ctrl, yaw)
+-- Forward + backward cancel out in Luanti: diving is forward while looking down.
+local function air_step(s, ctrl, player)
+	local forward = ctrl.up and (ctrl.aux1 and speed.fly_fast or speed.fly) or 0
 	local vy = 0
 	if s._landing or ctrl.down then
 		vy = -speed.climb
 	elseif ctrl.jump then
 		vy = speed.climb
+	elseif forward > 0 then
+		local pitch = player:get_look_vertical()
+		if math.abs(pitch) > PITCH_DEAD_ZONE then
+			vy = -forward * math.sin(pitch)
+			forward = forward * math.cos(pitch)
+		end
 	end
 	s:set_gravity(0)
-	s:set_forward_velocity(ctrl.up and (ctrl.aux1 and speed.fly_fast or speed.fly) or 0)
+	s:set_forward_velocity(forward)
 	s:set_vertical_velocity(vy)
-	winged_horse.tilt_to(s, yaw, 2)
+	winged_horse.tilt_to(s, player:get_look_horizontal(), 2)
 	s:animate(ctrl.up and "fly" or "hover")
 	if vy < 0 and (s.touching_ground or s.in_liquid) then
 		winged_horse.action_land(s)
@@ -121,7 +138,7 @@ creatura.register_utility("winged_horse:mount", function(self)
 			ground_step(s, ctrl, yaw)
 		else
 			s._landing = s._landing or ctrl.sneak
-			air_step(s, ctrl, yaw)
+			air_step(s, ctrl, player)
 		end
 	end)
 end)

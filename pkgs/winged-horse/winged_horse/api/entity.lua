@@ -42,6 +42,24 @@ local function sounds(self, dtime)
 	end
 end
 
+-- Walk and run cycles sped up or slowed down to the horizontal speed.
+local function gait(self)
+	local ref = winged_horse.gait_speed[self._anim]
+	local vel = self.object:get_velocity()
+	if not ref or not vel then
+		self._gait_anim = nil
+		return
+	end
+	local k = math.max(0.75, math.min(2, math.sqrt(vel.x ^ 2 + vel.z ^ 2) / ref))
+	local fps = self.animations[self._anim].speed * k
+
+	-- `animate` resets the rate when the animation changes.
+	if self._gait_anim ~= self._anim or math.abs(fps - self._gait_fps) > 0.05 * fps then
+		self._gait_anim, self._gait_fps = self._anim, fps
+		self.object:set_animation_frame_speed(fps)
+	end
+end
+
 local function give_egg(player)
 	local inv = player:get_inventory()
 	local egg = ItemStack(EGG)
@@ -90,6 +108,7 @@ local function on_rightclick(self, clicker)
 end
 
 creatura.register_mob("winged_horse:horse", {
+	description = S("Winged horse"),
 	visual_size = { x = vs, y = vs },
 	mesh = "winged_horse.glb",
 	textures = { "winged_horse_coat.png" },
@@ -109,7 +128,10 @@ creatura.register_mob("winged_horse:horse", {
 	utility_stack = winged_horse.utility_stack,
 
 	activate_func = on_activate,
-	step_func = function(self, dtime) sounds(self, dtime) end,
+	step_func = function(self, dtime)
+		sounds(self, dtime)
+		gait(self)
+	end,
 	deactivate_func = function(self)
 		if self.rider then winged_horse.dismount(self) end
 	end,

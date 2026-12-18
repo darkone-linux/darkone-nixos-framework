@@ -8,7 +8,11 @@ winged_horse = {
 	visual_size = 8.5,
 
 	-- Nodes per second; to be tuned in game.
-	speed = { walk = 6, gallop = 10, fly = 12, fly_fast = 20, climb = 8 },
+	speed = { walk = 4.5, gallop = 10, fly = 12, fly_fast = 20, climb = 8 },
+
+	-- Speed at which a gait animation plays at its nominal rate: legs follow
+	-- the actual speed (stride of the model's walk and run cycles).
+	gait_speed = { walk = 2.6, run = 5 },
 
 	-- Wandering radius around the anchor, per order (spec § 3.6).
 	radius = { ground = 16, free = 32 },
@@ -17,7 +21,7 @@ winged_horse = {
 	-- pegasus frames / 60, played at its own frame rates.
 	animations = {
 		stand = { range = { x = 1 / 60, y = 59 / 60 }, speed = 10 / 60, frame_blend = 0.3, loop = true },
-		walk = { range = { x = 70 / 60, y = 89 / 60 }, speed = 20 / 60, frame_blend = 0.3, loop = true },
+		walk = { range = { x = 70 / 60, y = 89 / 60 }, speed = 26 / 60, frame_blend = 0.3, loop = true },
 		run = { range = { x = 101 / 60, y = 119 / 60 }, speed = 40 / 60, frame_blend = 0.3, loop = true },
 		takeoff = { range = { x = 4.25, y = 5.25 }, speed = 1, frame_blend = 0.2, loop = false },
 		hover = { range = { x = 5.5, y = 6.5 }, speed = 1, frame_blend = 0.3, loop = true },

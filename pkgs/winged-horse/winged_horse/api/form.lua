@@ -23,7 +23,7 @@ end
 
 function winged_horse.show_menu(self, player)
 	local fs = {
-		"formspec_version[6]size[8,7]",
+		"formspec_version[6]size[8,8]",
 		"label[0.5,0.6;", F(S("Winged horse")), "]",
 		"field[0.5,1.5;5,0.8;name;", F(S("Name")), ";", F(self.nametag or ""), "]",
 		"field_close_on_enter[name;false]",
@@ -35,7 +35,7 @@ function winged_horse.show_menu(self, player)
 		end
 		table.insert(fs, ("button[0.5,%g;7,0.8;order_%s;%s]"):format(1.8 + i, order, F(LABELS[order])))
 	end
-	table.insert(fs, "button_exit[5.7,6;1.8,0.8;close;" .. F(S("Close")) .. "]")
+	table.insert(fs, "button_exit[5.7,6.9;1.8,0.8;close;" .. F(S("Close")) .. "]")
 	local name = player:get_player_name()
 	open[name] = self.object
 	core.show_formspec(name, FORM, table.concat(fs))

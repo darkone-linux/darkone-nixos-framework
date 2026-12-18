@@ -6,12 +6,14 @@ local SIZE = 16
 
 local function stub_player(name, inv)
 	local attached
-	local p = { ctrl = {} }
+	local p = { ctrl = {}, pitch = 0 }
 	p.is_player = function() return true end
 	p.is_valid = function() return true end
 	p.get_player_name = function() return name end
 	p.get_player_control = function() return p.ctrl end
 	p.get_look_horizontal = function() return 0 end
+	p.get_look_vertical = function() return p.pitch end
+	p.set_eye_offset = function() end
 	p.get_wielded_item = function() return ItemStack() end
 	p.get_inventory = function() return inv end
 	p.get_pos = function() return ORIGIN end
@@ -47,6 +49,29 @@ local function snapshot()
 	return table.concat(nodes, ",")
 end
 
+-- Empty box over a stone floor, its block forceloaded, then `next()`.
+local function arena(next)
+	local p2 = vector.offset(ORIGIN, SIZE - 1, SIZE - 1, SIZE - 1)
+	core.emerge_area(vector.offset(ORIGIN, 0, -1, 0), p2, function(_, _, remaining)
+		if remaining > 0 then return end
+
+		-- Without players no block is active: objects would not step.
+		core.forceload_block(vector.offset(ORIGIN, 8, 0, 8), true)
+		local floor, air = {}, {}
+		for x = 0, SIZE - 1 do
+			for z = 0, SIZE - 1 do
+				table.insert(floor, vector.offset(ORIGIN, x, -1, z))
+				for y = 0, SIZE - 1 do
+					table.insert(air, vector.offset(ORIGIN, x, y, z))
+				end
+			end
+		end
+		core.bulk_set_node(air, { name = "air" })
+		core.bulk_set_node(floor, { name = "mcl_core:stone" })
+		next()
+	end)
+end
+
 mtt.register("winged_horse: coat draw and texture", function(callback)
 	assert(winged_horse.draw_coat(function() return 1 end) == "gold")
 	assert(winged_horse.draw_coat(function(n) return n end) == "white")
@@ -60,23 +85,7 @@ end)
 mtt.register("winged_horse: egg, ownership, riding, flight, persistence", {
 	timeout = 60,
 	func = function(callback)
-		local p2 = vector.offset(ORIGIN, SIZE - 1, SIZE - 1, SIZE - 1)
-		core.emerge_area(vector.offset(ORIGIN, 0, -1, 0), p2, function(_, _, remaining)
-			if remaining > 0 then return end
-
-			-- Without players no block is active: objects would not step.
-			core.forceload_block(vector.offset(ORIGIN, 8, 0, 8), true)
-			local floor, air = {}, {}
-			for x = 0, SIZE - 1 do
-				for z = 0, SIZE - 1 do
-					table.insert(floor, vector.offset(ORIGIN, x, -1, z))
-					for y = 0, SIZE - 1 do
-						table.insert(air, vector.offset(ORIGIN, x, y, z))
-					end
-				end
-			end
-			core.bulk_set_node(air, { name = "air" })
-			core.bulk_set_node(floor, { name = "mcl_core:stone" })
+		arena(function()
 			local before = snapshot()
 
 			-- The egg spawns a horse owned by whoever placed it, anchored there.
@@ -104,18 +113,26 @@ mtt.register("winged_horse: egg, ownership, riding, flight, persistence", {
 			h:hurt(100)
 			assert(h.object:get_pos() and h.hp == h.max_health, "horse hurt")
 
-			-- Jump takes off, down lands, sneak dismounts.
+			-- Jump takes off; backward, or forward while looking down, lands.
 			assert(winged_horse.try_mount(h, owner) and h.rider == owner)
-			local start = h.object:get_pos().y
-			owner.ctrl = { jump = true }
-			wait_until(function()
-				return not h.is_landed and not h:get_action() and h.object:get_pos().y > start + 2
-			end, 5, "no takeoff", function()
-				owner.ctrl = {}
-				assert(h._movement_data.gravity == 0, "gravity in flight")
-				owner.ctrl = { down = true }
-				wait_until(function() return h.is_landed and not h:get_action() end, 10, "no landing", function()
-					assert(h._movement_data.gravity < 0, "no gravity on the ground")
+			local function flight(descent, pitch, next)
+				local start = h.object:get_pos().y
+				owner.ctrl, owner.pitch = { jump = true }, 0
+				wait_until(function()
+					return not h.is_landed and not h:get_action() and h.object:get_pos().y > start + 2
+				end, 5, "no takeoff", function()
+					assert(h._movement_data.gravity == 0, "gravity in flight")
+					owner.ctrl, owner.pitch = descent, pitch
+					wait_until(function() return h.is_landed and not h:get_action() end, 10, "no landing", function()
+						assert(h._movement_data.gravity < 0, "no gravity on the ground")
+						owner.ctrl, owner.pitch = {}, 0
+						next()
+					end)
+				end)
+			end
+
+			-- Then sneak dismounts.
+			flight({ down = true }, 0, function() flight({ up = true }, 0.8, function()
 					owner.ctrl = { sneak = true }
 					wait_until(function() return not h.rider end, 3, "no dismount", function()
 						owner.ctrl = {}
@@ -136,6 +153,35 @@ mtt.register("winged_horse: egg, ownership, riding, flight, persistence", {
 						callback()
 					end)
 				end)
+			end)
+		end)
+	end,
+})
+
+mtt.register("winged_horse: steps back from a ledge", {
+	timeout = 30,
+	func = function(callback)
+		arena(function()
+
+			-- Floor up to x = 8; facing +x at 8.4, both front hooves hang over the drop.
+			local drop = {}
+			for x = 9, SIZE - 1 do
+				for z = 0, SIZE - 1 do
+					table.insert(drop, vector.offset(ORIGIN, x, -1, z))
+				end
+			end
+			core.bulk_set_node(drop, { name = "air" })
+			local start = vector.offset(ORIGIN, 8.4, -0.5, 8)
+			local h = core.add_entity(start, "winged_horse:horse"):get_luaentity()
+			h.object:set_yaw(-math.pi / 2)
+			winged_horse.set_order(h, "stay")
+			assert(winged_horse.hooves_in_void(start, -math.pi / 2) == 2)
+			wait_until(function()
+				return winged_horse.hooves_in_void(h.object:get_pos(), h.object:get_yaw()) <= 1
+			end, 10, "still over the ledge", function()
+				assert(vector.distance(h.object:get_pos(), start) < 2, "went too far")
+				h.object:remove()
+				callback()
 			end)
 		end)
 	end,
