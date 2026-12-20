@@ -85,6 +85,14 @@
     since = "2026-12-15";
   };
 
+  mineclonia-sign-glyphs = {
+    kind = "inline";
+    files = [ "pkgs/mineclonia/package.nix" ];
+    reason = "mcl_signs `characters.tsv` maps ï/Ï to `_ie`/`_ie_`, no such texture: clients log `Could not load image \"_ie.png\"`";
+    dropWhen = "Mineclonia ships `mcl_signs/textures/_ie.png` (generation self-disables): drop the glyph loop";
+    since = "2026-12-19";
+  };
+
   nix-update-flake-path = {
     kind = "inline";
     files = [ "just/dnf/dev.just" ];

@@ -8,6 +8,7 @@
   lib,
   stdenvNoCC,
   fetchFromGitea,
+  imagemagick,
   nix-update-script,
 }:
 
@@ -23,10 +24,22 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     hash = "sha256-ur4LhJ92rk5JQa1PzpGY/5cKCjayLUIh5M64ONtsAGo=";
   };
 
+  nativeBuildInputs = [ imagemagick ];
+
   installPhase = ''
     runHook preInstall
     mkdir -p $out/share/luanti/games
     cp -r . $out/share/luanti/games/mineclonia
+
+    # Sign font maps ï/Ï to `_ie`/`_ie_`, glyphs absent upstream: clients log
+    # "Could not load image". Drawn as dotless i + the diaeresis of ë/Ë.
+    t=$out/share/luanti/games/mineclonia/mods/ITEMS/mcl_signs/textures
+    for g in "_ie _i_dotless _ee" "_ie_ _i_ _ee_"; do
+      set -- $g
+      [ -e $t/$1.png ] || magick $t/$2.png \( $t/$3.png -crop 5x3+0+0 +repage \) \
+        -composite -strip -define png:exclude-chunks=date,time $t/$1.png
+    done
+
     runHook postInstall
   '';
 
