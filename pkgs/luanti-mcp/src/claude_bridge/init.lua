@@ -375,11 +375,28 @@ function ops.command(args, ctx)
 	if not allowed then
 		error("missing privileges: " .. table.concat(missing, ", "))
 	end
-	local ok, message = def.func(owner, param)
-	if type(message) == "string" then
-		message = core.strip_colors(core.get_translated_string("en", message))
+
+	-- WorldEdit (`//lua`…) answers through the chat, not the return value:
+	-- what the owner is sent meanwhile is part of the answer.
+	local said, send = {}, core.chat_send_player
+	core.chat_send_player = function(to, text)
+		if to == owner then
+			said[#said + 1] = text
+		end
+		return send(to, text)
 	end
-	ctx.done({ ok = ok ~= false, message = message })
+	local ran, ok, message = pcall(def.func, owner, param)
+	core.chat_send_player = send
+	if not ran then
+		error(ok, 0)
+	end
+	if type(message) == "string" then
+		table.insert(said, 1, message)
+	end
+	for i, text in ipairs(said) do
+		said[i] = core.strip_colors(core.get_translated_string("en", text))
+	end
+	ctx.done({ ok = ok ~= false, message = table.concat(said, "\n") })
 end
 
 -- Right-click on an entity, as the owner: the game applies its own rules
