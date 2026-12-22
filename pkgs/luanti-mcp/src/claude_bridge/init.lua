@@ -198,16 +198,18 @@ local function decode(vm, enc, on_node)
 	vm:set_param2_data(p2d)
 end
 
-local function foreign_areas(mn, mx)
-	local found = {}
-	if areas then
-		for id, a in pairs(areas:getAreasIntersectingArea(mn, mx)) do
-			if a.owner ~= owner then
-				found[#found + 1] = a.owner .. " (" .. (a.name or id) .. ")"
-			end
-		end
+-- The game's own rule: an owned area enclosing the box, sub-areas
+-- (`/add_owner`), open areas, `areas` priv. A co-owned area overlaps the
+-- other owner's twin, so a plain owner check refuses both players.
+local function check_protection(mn, mx)
+	if not areas then
+		return
 	end
-	return found
+	local ok, id = areas:canInteractInArea(mn, mx, owner, true)
+	if not ok then
+		local a = areas.areas[id]
+		error("area protected by: " .. a.owner .. " (" .. (a.name or id) .. ")")
+	end
 end
 
 local function tx_path(tx, i)
@@ -451,10 +453,7 @@ end
 function ops.apply(args, ctx)
 	local mn, mx = box(args)
 	check_tx(args.tx)
-	local foreign = foreign_areas(mn, mx)
-	if #foreign > 0 then
-		error("area protected by: " .. table.concat(foreign, ", "))
-	end
+	check_protection(mn, mx)
 	core.mkdir(dir .. "/tx/" .. args.tx)
 	local placed, written = 0, {}
 
