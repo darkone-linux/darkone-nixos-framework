@@ -69,6 +69,14 @@ in
         # whether the matrix user may open one. Left on (the default), any
         # JWT-less join would conjure a room.
         room.auto_create = false;
+
+        # Tells the authorization service a participant left the SFU. Without
+        # it, a delegated delayed leave is restarted forever: a crashed client
+        # stays a ghost member and the room shows a call that no longer exists.
+        webhook = {
+          api_key = livekitApiKey;
+          urls = [ "http://127.0.0.1:${toString livekitJwtPort}/sfu_webhook" ];
+        };
       };
     };
 
@@ -82,11 +90,17 @@ in
       livekitUrl = livekitSfuUrl;
     };
 
-    # Who may have a livekit room created for them. The service defaults to
-    # `*`: any federated server could then spend our SFU's resources. Remote
-    # users keep joining rooms a local user opened.
-    systemd.services.lk-jwt-service.environment.LIVEKIT_FULL_ACCESS_HOMESERVERS =
-      srv.settings.server_name;
+    systemd.services.lk-jwt-service.environment = {
+
+      # Who may have a livekit room created for them. The service defaults to
+      # `*`: any federated server could then spend our SFU's resources. Remote
+      # users keep joining rooms a local user opened.
+      LIVEKIT_FULL_ACCESS_HOMESERVERS = srv.settings.server_name;
+
+      # Fallback for a missed webhook (e.g. SFU restart): polls the SFU for
+      # participants of delegated leaves.
+      LIVEKIT_SANITY_CHECK_INTERVAL_SECONDS = "60";
+    };
 
     # Media never goes through the reverse proxy: clients reach these
     # directly. TCP is the fallback for networks that drop UDP.
