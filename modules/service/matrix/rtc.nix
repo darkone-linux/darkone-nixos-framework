@@ -102,8 +102,35 @@ in
 
     # Transport discovery (MSC4143). Recent clients read it here first and
     # only fall back to the well-known, which is filled in too.
+    # Synapse prerequisites from element-call `docs/self_hosting.md`.
     services.matrix-synapse.settings = {
-      experimental_features.msc4143_enabled = true;
+      experimental_features = {
+        msc4143_enabled = true;
+
+        # Room summary API, knocking over federation.
+        msc3266_enabled = true;
+
+        # `state_after` in sync: clients track call membership reliably.
+        msc4222_enabled = true;
+      };
+
+      # Delayed events (MSC4140), off by default: no auto-leave, so a
+      # crashed client stays a ghost member and `delegate_delayed_leave` fails.
+      max_event_delay_duration = "24h";
+
+      # E2EE media keys are bursty room events: the default (0.2/s, burst 10)
+      # answers 429, peers never get the key and receive no audio/video.
+      rc_message = {
+        per_second = 0.5;
+        burst_count = 30;
+      };
+
+      # Call heartbeat refreshes the delayed leave every 5 s.
+      rc_delayed_event_mgmt = {
+        per_second = 1;
+        burst_count = 20;
+      };
+
       matrix_rtc.transports = [
         {
           type = "livekit";
