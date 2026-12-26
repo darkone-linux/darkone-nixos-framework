@@ -389,6 +389,11 @@ in
 
           # Heavy daily background jobs run 01:00-05:00 UTC, off peak hours.
           maintenance_window_start = 1;
+
+          # Upstream default `[".htaccess"]` makes the desktop client refuse
+          # web projects. Harmless here: nginx never reads `.htaccess`, and the
+          # data dir sits outside the webroot.
+          forbidden_filenames = [ ];
         }
 
         # SMTP params
