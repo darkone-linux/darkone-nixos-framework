@@ -65,6 +65,15 @@
     package = "openttd-nml";
   };
 
+  gnustep-base-patches = {
+    kind = "overlay";
+    files = [ "lib/overlays/gnustep-base.nix" ];
+    reason = "configure rejects the compiler (-fconstant-string-class): gnustep-base lacks two upstream patches, unar cannot build";
+    dropWhen = "the locked nixpkgs carries libs-base issues 589 and 809 patches (already on nixos-unstable)";
+    since = "2026-12-27";
+    package = "gnustep-base";
+  };
+
   #----------------------------------------------------------------------------
   # Backports (`backports/nixos/`)
   #----------------------------------------------------------------------------
