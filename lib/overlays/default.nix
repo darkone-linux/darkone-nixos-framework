@@ -31,6 +31,7 @@
   (import ./pykeepass.nix)
   (import ./openttd-nml.nix)
   (import ./gnustep-base.nix)
+  (import ./anki.nix)
 
   # `pkgs.talon` (UMI host profiles), x86_64 only.
   (import ./talon.nix { inherit (inputs) talon-nix; } system)

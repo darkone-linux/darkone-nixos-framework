@@ -74,6 +74,15 @@
     package = "gnustep-base";
   };
 
+  anki-meteorjson = {
+    kind = "overlay";
+    files = [ "lib/overlays/anki.nix" ];
+    reason = "orjson is now an alias wheel requiring meteorjson, missing from anki's uv-wheels: offline resolution fails";
+    dropWhen = "nixpkgs anki lists meteorjson in its pythonDeps";
+    since = "2026-12-27";
+    package = "anki";
+  };
+
   #----------------------------------------------------------------------------
   # Backports (`backports/nixos/`)
   #----------------------------------------------------------------------------
