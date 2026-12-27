@@ -29,6 +29,7 @@
   (import ./geneweb.nix { inherit (inputs) nixpkgs-geneweb; } system)
   (import ./npm-lockfile-fix.nix)
   (import ./pykeepass.nix)
+  (import ./openttd-nml.nix)
 
   # `pkgs.talon` (UMI host profiles), x86_64 only.
   (import ./talon.nix { inherit (inputs) talon-nix; } system)

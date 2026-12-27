@@ -56,6 +56,15 @@
     package = "python3Packages.pykeepass";
   };
 
+  openttd-nml-metadata = {
+    kind = "overlay";
+    files = [ "lib/overlays/openttd-nml.nix" ];
+    reason = "pname openttd-nml but project metadata nml: the python metadata check fails, openttd cannot build";
+    dropWhen = "the locked nixpkgs ships the `nml` rename (already on nixos-unstable)";
+    since = "2026-12-27";
+    package = "openttd-nml";
+  };
+
   #----------------------------------------------------------------------------
   # Backports (`backports/nixos/`)
   #----------------------------------------------------------------------------
