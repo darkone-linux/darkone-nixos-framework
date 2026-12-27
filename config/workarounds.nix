@@ -92,6 +92,18 @@
     package = "opencpn";
   };
 
+  veloren-box-patterns = {
+    kind = "overlay";
+    files = [
+      "lib/overlays/veloren.nix"
+      "lib/overlays/veloren-box-patterns.patch"
+    ];
+    reason = "veloren 0.18.0 uses the box_patterns feature, removed in Rust 1.100: server crate does not compile";
+    dropWhen = "nixpkgs veloren ships the deref_patterns port (new release or patch)";
+    since = "2026-12-27";
+    package = "veloren";
+  };
+
   #----------------------------------------------------------------------------
   # Backports (`backports/nixos/`)
   #----------------------------------------------------------------------------

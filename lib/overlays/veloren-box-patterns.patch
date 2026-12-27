@@ -1,0 +1,83 @@
+diff -u -r a/server/src/lib.rs b/server/src/lib.rs
+--- a/server/src/lib.rs	2026-12-27 17:29:23.314544382 +0100
++++ b/server/src/lib.rs	2026-12-27 17:29:23.425917932 +0100
+@@ -4,7 +4,7 @@
+     clippy::needless_pass_by_ref_mut // until we find a better way for specs
+ )]
+ #![deny(clippy::clone_on_ref_ptr)]
+-#![feature(box_patterns, option_zip, const_type_name, slice_partition_dedup)]
++#![feature(option_zip, const_type_name, slice_partition_dedup)]
+ 
+ pub mod automod;
+ mod character_creator;
+diff -u -r a/server/src/persistence/character_loader.rs b/server/src/persistence/character_loader.rs
+--- a/server/src/persistence/character_loader.rs	2026-12-27 17:29:23.326543626 +0100
++++ b/server/src/persistence/character_loader.rs	2026-12-27 17:29:23.426899091 +0100
+@@ -48,12 +48,12 @@
+ 
+ impl CharacterScreenResponse {
+     pub fn is_err(&self) -> bool {
+-        matches!(
+-            &self.response_kind,
+-            CharacterScreenResponseKind::CharacterData(box Err(_))
+-                | CharacterScreenResponseKind::CharacterList(Err(_))
+-                | CharacterScreenResponseKind::CharacterCreation(Err(_))
+-        )
++        match &self.response_kind {
++            CharacterScreenResponseKind::CharacterData(data) => data.is_err(),
++            CharacterScreenResponseKind::CharacterList(res) => res.is_err(),
++            CharacterScreenResponseKind::CharacterCreation(res) => res.is_err(),
++            _ => false,
++        }
+     }
+ }
+ 
+diff -u -r a/server/src/persistence/character_updater.rs b/server/src/persistence/character_updater.rs
+--- a/server/src/persistence/character_updater.rs	2026-12-27 17:29:23.321543941 +0100
++++ b/server/src/persistence/character_updater.rs	2026-12-27 17:29:23.427689493 +0100
+@@ -422,24 +422,27 @@
+     transaction.set_drop_behavior(DropBehavior::Rollback);
+     trace!("Transaction started for character batch update");
+     updates.into_iter().try_for_each(|event| match event {
+-        DatabaseActionKind::UpdateCharacter(box (
+-            character_id,
+-            stats,
+-            inventory,
+-            pets,
+-            waypoint,
+-            active_abilities,
+-            map_marker,
+-        )) => super::character::update(
+-            character_id,
+-            stats,
+-            inventory,
+-            pets,
+-            waypoint,
+-            active_abilities,
+-            map_marker,
+-            &mut transaction,
+-        ),
++        DatabaseActionKind::UpdateCharacter(update) => {
++            let (
++                character_id,
++                stats,
++                inventory,
++                pets,
++                waypoint,
++                active_abilities,
++                map_marker,
++            ) = *update;
++            super::character::update(
++                character_id,
++                stats,
++                inventory,
++                pets,
++                waypoint,
++                active_abilities,
++                map_marker,
++                &mut transaction,
++            )
++        },
+         DatabaseActionKind::DeleteCharacter {
+             requesting_player_uuid,
+             character_id,

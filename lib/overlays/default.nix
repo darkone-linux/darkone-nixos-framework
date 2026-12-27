@@ -33,6 +33,7 @@
   (import ./gnustep-base.nix)
   (import ./anki.nix)
   (import ./opencpn.nix)
+  (import ./veloren.nix)
 
   # `pkgs.talon` (UMI host profiles), x86_64 only.
   (import ./talon.nix { inherit (inputs) talon-nix; } system)
