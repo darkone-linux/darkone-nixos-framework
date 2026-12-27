@@ -83,6 +83,15 @@
     package = "anki";
   };
 
+  opencpn-lz4 = {
+    kind = "overlay";
+    files = [ "lib/overlays/opencpn.nix" ];
+    reason = "opencpn 5.14.2 calls LZ4_compressHC2, removed from lz4 1.10 headers: compile error";
+    dropWhen = "nixpkgs opencpn ships the LZ4_compress_HC port (upstream release or patch)";
+    since = "2026-12-27";
+    package = "opencpn";
+  };
+
   #----------------------------------------------------------------------------
   # Backports (`backports/nixos/`)
   #----------------------------------------------------------------------------
