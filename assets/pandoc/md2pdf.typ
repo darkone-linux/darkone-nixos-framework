@@ -31,6 +31,7 @@
   keywords: (),
   date: none,
   abstract: none,
+  abstract-title: none, // pandoc >= 3.11 le passe toujours quand lang est défini
   cols: 1,
   margin: auto,
   paper: "a4",
