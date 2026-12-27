@@ -21,6 +21,9 @@ let
   # Names the shared secret inside livekit's keyfile. Only ever compared
   # between the two daemons, never exposed to a client.
   livekitApiKey = "dnf-matrixrtc";
+
+  # Synapse's plain-HTTP listener, the one caddy fronts.
+  synapseUrl = "http://127.0.0.1:${toString dnfConfig.network.ports.matrix}";
 in
 {
   config = lib.mkIf (cfg.enable && cfg.matrixRtc.enable) {
@@ -33,6 +36,43 @@ in
       content = "${livekitApiKey}: ${config.sops.placeholder.livekit-secret}";
       restartUnits = [
         "livekit.service"
+        "lk-jwt-service.service"
+      ];
+    };
+
+    # The JWT service as an appservice: authenticates its MSC4140 calls (restart,
+    # send of a delegated leave) as the call member. Standalone, synapse answers
+    # 401 and a crashed client stays a ghost member for the whole delay.
+    sops.secrets.livekit-as-token = { };
+    sops.secrets.livekit-hs-token = { };
+    sops.templates.livekit-registration = {
+
+      # JSON is valid YAML: no quoting pitfalls around the tokens.
+      content = builtins.toJSON {
+        id = "lk-jwt-service";
+        as_token = config.sops.placeholder.livekit-as-token;
+        hs_token = config.sops.placeholder.livekit-hs-token;
+        sender_localpart = "_lk_jwt_service";
+
+        # Every local user: membership checks and leaves on their behalf,
+        # without joining any room. No event traffic, hence no url.
+        namespaces.users = [
+          {
+            regex = ".*";
+            exclusive = false;
+          }
+        ];
+        url = null;
+        "io.element.msc4502.scopes" = [ "urn:matrix:client:io.element.msc4502:rooms:is_joined" ];
+
+        # Synapse forwards `/_matrix/*/rtc/livekit/*` (MSC4195) to the service.
+        "io.element.msc4512.proxy_prefix" = "rtc/livekit";
+        "io.element.msc4512.proxy_url" = "http://127.0.0.1:${toString livekitJwtPort}";
+      };
+      owner = "matrix-synapse";
+      mode = "0400";
+      restartUnits = [
+        "matrix-synapse.service"
         "lk-jwt-service.service"
       ];
     };
@@ -90,7 +130,17 @@ in
       livekitUrl = livekitSfuUrl;
     };
 
+    # DynamicUser cannot read the synapse-owned registration: systemd hands it over.
+    systemd.services.lk-jwt-service.serviceConfig.LoadCredential = [
+      "as-registration:${config.sops.templates.livekit-registration.path}"
+    ];
+
     systemd.services.lk-jwt-service.environment = {
+      LIVEKIT_AS_REGISTRATION_FILE = "/run/credentials/lk-jwt-service.service/as-registration";
+      LIVEKIT_HS_SERVER_NAME = srv.settings.server_name;
+
+      # Loopback rather than `.well-known`: no DNS, TLS or hairpin on the path.
+      LIVEKIT_CS_API_URL_OVERRIDES = "${srv.settings.server_name}=${synapseUrl}";
 
       # Who may have a livekit room created for them. The service defaults to
       # `*`: any federated server could then spend our SFU's resources. Remote
@@ -126,6 +176,10 @@ in
 
         # `state_after` in sync: clients track call membership reliably.
         msc4222_enabled = true;
+
+        # Appservice scopes and request proxying, for the JWT service.
+        msc4502_enabled = true;
+        msc4512_enabled = true;
       };
 
       # Delayed events (MSC4140), off by default: no auto-leave, so a
@@ -144,6 +198,8 @@ in
         per_second = 1;
         burst_count = 20;
       };
+
+      app_service_config_files = [ config.sops.templates.livekit-registration.path ];
 
       matrix_rtc.transports = [
         {

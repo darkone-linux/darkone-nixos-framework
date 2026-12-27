@@ -83,6 +83,17 @@ in
     expected = "hex32";
   };
 
+  testClassifyLivekitAppserviceTokenIsGenerated = {
+    expr = map classifySecret [
+      "livekit-as-token"
+      "livekit-hs-token"
+    ];
+    expected = [
+      "hex32"
+      "hex32"
+    ];
+  };
+
   # Pre-filling it would make `just configure-alert-bot` skip the account
   # registration it must perform.
   testClassifyAlertBotTokenIsExternal = {

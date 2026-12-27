@@ -107,7 +107,7 @@ rec {
       gen = "hex32";
     }
     {
-      pattern = "livekit-secret";
+      pattern = "livekit-(secret|as-token|hs-token)";
       gen = "hex32";
     }
 

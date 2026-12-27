@@ -134,8 +134,10 @@
 # discover it from `matrix_rtc.transports` (synapse, MSC4143) and, as a
 # fallback for older ones, from `rtc_foci` in the well-known.
 #
-# Required sops secret: `livekit-secret` (`just configure-admin-host`),
-# shared by the SFU and the JWT service.
+# Required sops secrets (`just configure-admin-host`): `livekit-secret`,
+# shared by the SFU and the JWT service; `livekit-as-token` and
+# `livekit-hs-token`, the JWT service's appservice registration (delegated
+# leaves of crashed clients, MSC4140 calls proxied by synapse).
 #
 # :::caution[Media ports must reach the host]
 # Media does not go through the reverse proxy. The UDP range and the TCP
