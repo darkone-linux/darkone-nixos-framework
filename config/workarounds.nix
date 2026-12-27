@@ -104,6 +104,15 @@
     package = "veloren";
   };
 
+  logseq-og-node = {
+    kind = "overlay";
+    files = [ "lib/overlays/logseq-og.nix" ];
+    reason = "electron-forge package exits 0 without output under Node 26: logseq-og installPhase has nothing to copy";
+    dropWhen = "nixpkgs logseq-og builds on the default nodejs again";
+    since = "2026-12-27";
+    package = "logseq-og";
+  };
+
   #----------------------------------------------------------------------------
   # Backports (`backports/nixos/`)
   #----------------------------------------------------------------------------
