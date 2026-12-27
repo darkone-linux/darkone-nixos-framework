@@ -38,6 +38,24 @@
     since = "2026-10-23";
   };
 
+  npm-lockfile-fix-metadata = {
+    kind = "overlay";
+    files = [ "lib/overlays/npm-lockfile-fix.nix" ];
+    reason = "v0.1.1 pyproject.toml says 0.1.0: the python metadata check fails, drawio cannot build";
+    dropWhen = "nixpkgs bumps npm-lockfile-fix past 0.1.1 or patches its version";
+    since = "2026-12-27";
+    package = "npm-lockfile-fix";
+  };
+
+  pykeepass-otp-tests = {
+    kind = "overlay";
+    files = [ "lib/overlays/pykeepass.nix" ];
+    reason = "pykeepass 4.2.0 OTP tests use a secret under 80 bits: pyotp 2.12 rejects it, keepmenu cannot build";
+    dropWhen = "nixpkgs bumps pykeepass past 4.2.0 or patches the tests";
+    since = "2026-12-27";
+    package = "python3Packages.pykeepass";
+  };
+
   #----------------------------------------------------------------------------
   # Backports (`backports/nixos/`)
   #----------------------------------------------------------------------------
