@@ -69,7 +69,7 @@
     kind = "overlay";
     files = [ "lib/overlays/gnustep-base.nix" ];
     reason = "configure rejects the compiler (-fconstant-string-class): gnustep-base lacks two upstream patches, unar cannot build";
-    dropWhen = "the locked nixpkgs carries libs-base issues 589 and 809 patches (already on nixos-unstable)";
+    dropWhen = "met, nixpkgs 08188e7 carries both patches (overlay self-disables): drop the file, its `default.nix` line and this entry";
     since = "2026-12-27";
     package = "gnustep-base";
   };
