@@ -113,6 +113,24 @@
     package = "logseq-og";
   };
 
+  opentelemetry-instrumentation-tests = {
+    kind = "overlay";
+    files = [ "lib/overlays/opentelemetry-instrumentation.nix" ];
+    reason = "opentelemetry-instrumentation 0.64b0: sqlalchemy plugin pins sqlalchemy < 2.1, fastapi plugin tests fail on fastapi 0.162; open-webui cannot build";
+    dropWhen = "nixpkgs bumps opentelemetry-instrumentation past 0.64b0 and both test suites pass";
+    since = "2026-12-28";
+    package = "python3Packages.opentelemetry-instrumentation-sqlalchemy";
+  };
+
+  chromadb-pytest-nodeid = {
+    kind = "overlay";
+    files = [ "lib/overlays/chromadb.nix" ];
+    reason = "chromadb 1.5.9 test conftest reads item._nodeid, removed in pytest 9.2: collection aborts, open-webui cannot build";
+    dropWhen = "nixpkgs bumps chromadb past 1.5.9 or patches its conftest";
+    since = "2026-12-28";
+    package = "python3Packages.chromadb";
+  };
+
   #----------------------------------------------------------------------------
   # Backports (`backports/nixos/`)
   #----------------------------------------------------------------------------
